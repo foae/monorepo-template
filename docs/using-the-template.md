@@ -49,7 +49,7 @@ just --list                # everything available
 The docs and the check that keeps them in shape are part of the template: `just check docs` runs `backend/tools/docscheck` against the rules in the [docs index](README.md#writing-docs).
 Keep it, tune it or remove it when you adopt the template; the reasons for its shape are in [decisions.md](decisions.md).
 
-- **Tune:** every project choice is a constant in `backend/tools/docscheck/config.go`: the caps, the tracker's id prefix, the repository whose issue and pull request links count as ticket ids, the doc whose sections have a budget.
+- **Tune:** every project choice is a constant in `backend/tools/docscheck/config.go`: the caps, the abbreviations that do not end a sentence, the tracker's id prefix, the repository whose issue and pull request links count as ticket ids, the doc whose sections have a budget.
   Change the tracker prefix and the repository name to your own when you rename the module.
   A changed number changes the rule that states it, in the same pull request.
 - **Remove:** delete the `docs` step from the `check` recipe in the root `justfile`, the directory `backend/tools/docscheck`, and the "Writing docs" rules that only the gate enforced.

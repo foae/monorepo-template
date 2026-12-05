@@ -19,10 +19,12 @@ const (
 	trackerPrefix = "GOMONO"
 	repository    = "foae/monorepo-template"
 
-	rulesRef = "docs/README.md, Writing docs"
+	rulesRef  = "docs/README.md, Writing docs"
+	configRef = "backend/tools/docscheck/config.go"
 )
 
 var (
+	abbreviations  = []string{"e.g.", "i.e.", "vs.", "cf.", "etc.", "approx.", "resp.", "no.", "fig.", "sec."}
 	rootDocs       = map[string]bool{"README.md": true, "AGENTS.md": true}
 	contentsExempt = map[string]bool{"docs/decisions.md": true}
 )

@@ -82,9 +82,11 @@ The numbers are stable: a gate message and a review cite "rule 6".
    Under `docs/archive/` only its `README.md` must be reached.
    External links are not checked.
    The check reads inline links and reference definitions; a setext heading (underlined with `=` or `-`) gets no anchor, so headings are written with `#`.
-6. **Every read is small** (*checked*: the three caps below, outside `docs/archive/`; not checked: that a line holds one sentence, or that a contents table covers every section).
+6. **Every read is small** (*checked*: the three caps below and one sentence per line, outside `docs/archive/`; not checked: that a contents table covers every section).
    - One sentence per line, at most 400 characters; a longer sentence breaks after a clause.
      A renderer joins the lines of a paragraph, so the page reads the same.
+     The check takes a full stop, question mark or exclamation mark followed by a space and a capital letter, a code span or a link for the end of a sentence, outside parentheses, headings and table rows.
+     A full stop that ends an abbreviation is listed in `backend/tools/docscheck/config.go`.
    - A table row is at most 1,200 characters; a table whose cells hold paragraphs is a list.
      The check takes any line that starts with `|` for a table row, so rows are written with their leading pipe.
    - Fenced blocks are exempt, and hold commands, output or a layout, never paragraphs.
@@ -122,9 +124,9 @@ The numbers are stable: a gate message and a review cite "rule 6".
     What is designed and not built carries `[planned]`, on the heading when the whole section is planned, on the row or the sentence otherwise; `[proposed]` marks a shape that awaits the owner's decision.
     The pull request that builds it removes the marker and corrects the text to what was built.
     A doc carries no progress: no "in part", no "what remains", no owner, no delivery date.
-14. **No history, no tickets** (*checked*: in every UTF-8 file git tracks or would add, outside `docs/archive/`, no Plane id of the `GOMONO` project and no link or `owner/repo#n` reference to an issue or pull request of this repository; in markdown prose also no bare `#n`; not checked: history in prose).
+14. **No history, no tickets** (*checked*: in every UTF-8 file git tracks or would add, outside `docs/archive/`, no id of the form `GOMONO-<n>`, the prefix reserved for a second tracker, and no link or `owner/repo#n` reference to an issue or pull request of this repository; in markdown prose also no bare `#n`; not checked: history in prose).
     A doc says what is true now; git says what changed, when and why.
-    No changelog prose, no account of a former state, no ticket id: not a Plane id of the `GOMONO` project, not a reference to an issue or a pull request of this repository.
+    No changelog prose, no account of a former state, no ticket id: not a `GOMONO-<n>` id, not a reference to an issue or a pull request of this repository.
     A ticket id belongs in the branch name, the commit subject and the pull request.
     A date appears only in [decisions.md](decisions.md), under `docs/archive/`, and on a fact read outside the repository (rule 9).
 15. **No release state.**
