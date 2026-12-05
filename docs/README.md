@@ -140,8 +140,16 @@ The numbers are stable: a gate message and a review cite "rule 6".
     A `## ` section is at most 2,000 characters, counted so that where its lines break does not matter: each non-blank line under the heading without the spaces around it, plus one.
     A section that needs more is two sections, or carries mechanism.
 
-When the gate reads correct content as a violation, the gate is wrong: fix the check in `backend/tools/docscheck` and add the case to its tests.
-Never change correct content to pass.
+**In code**
+
+18. **No prose comments in Go code** (*checked* by `just check comments`, in every hand-written Go file: each comment is a tool directive starting `//go:` or `//nolint`, part of a license header above the package clause, or a line comment holding only doc pointers).
+    A doc pointer is `INV-n` or `docs/<path>.md#<anchor>`, several separated by commas; rule 7 verifies that it resolves.
+    A reason the code must keep and does not show is written in [implementation-rules.md](implementation-rules.md), and the declaration that depends on it cites the heading.
+    What a name, a type or a test already says is not written again.
+    Generated files are exempt; comments in other languages (SQL, the justfiles, YAML, the Dockerfile) are the author's part.
+
+When the gate reads correct content as a violation, the gate is wrong: fix the check in `backend/tools/docscheck` or `backend/tools/commentcheck` and add the case to its tests.
+Never change correct content, or cut code, to pass.
 
 ## Where new docs go
 

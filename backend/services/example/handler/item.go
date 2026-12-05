@@ -12,7 +12,6 @@ import (
 
 const maxCreateItemBodyBytes = 1 << 20
 
-// HandleCreateItem handles POST /api/v1/items.
 func (h *Handler) HandleCreateItem() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ownerID := extractOwnerID(r)
@@ -55,7 +54,6 @@ func (h *Handler) HandleCreateItem() http.HandlerFunc {
 	}
 }
 
-// HandleGetItem handles GET /api/v1/items/{id}.
 func (h *Handler) HandleGetItem() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ownerID := extractOwnerID(r)
@@ -80,7 +78,6 @@ func (h *Handler) HandleGetItem() http.HandlerFunc {
 	}
 }
 
-// HandleListItems handles GET /api/v1/items.
 func (h *Handler) HandleListItems() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ownerID := extractOwnerID(r)
@@ -104,7 +101,6 @@ func (h *Handler) HandleListItems() http.HandlerFunc {
 	}
 }
 
-// HandleDeleteItem handles DELETE /api/v1/items/{id}.
 func (h *Handler) HandleDeleteItem() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ownerID := extractOwnerID(r)
@@ -128,7 +124,6 @@ func (h *Handler) HandleDeleteItem() http.HandlerFunc {
 	}
 }
 
-// parseUUID parses a UUID string into a pgtype.UUID.
 func parseUUID(s string) (pgtype.UUID, error) {
 	var u pgtype.UUID
 	if err := u.Scan(s); err != nil {

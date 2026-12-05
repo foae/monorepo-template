@@ -9,12 +9,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Client owns the pgx connection pool used by generated queries.
 type Client struct {
 	pg *pgxpool.Pool
 }
 
-// New creates a new Postgres client and verifies its connection using ctx.
 func New(ctx context.Context, pgconfigURL string, minConns int, maxConns int) (*Client, error) {
 	cfg, err := pgxpool.ParseConfig(pgconfigURL)
 	if err != nil {

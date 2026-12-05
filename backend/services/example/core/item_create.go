@@ -10,8 +10,6 @@ import (
 	"monorepo-template/backend/services/example/storage/postgres/sqlc"
 )
 
-// CreateItem creates a new item for the given owner.
-// Idempotent: ON CONFLICT (name, owner_id) returns the existing row.
 func (s *Service) CreateItem(ctx context.Context, ownerID, name string) (sqlc.Item, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || !utf8.ValidString(name) || utf8.RuneCountInString(name) > 255 || strings.ContainsRune(name, '\x00') {

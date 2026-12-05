@@ -28,7 +28,7 @@ Go checks cover every service, and the `sqlc` step finds every `sqlc.yaml` under
 
 ```bash
 # repo root
-just check                 # the gate: every step, or only the steps you name (just check docs)
+just check                 # the gate: every step, or only the steps you name (just check docs comments)
 just version               # latest release tag
 just release-next patch    # tag, push, and publish the next patch release (see releasing.md)
 
@@ -53,6 +53,8 @@ Keep it, tune it or remove it when you adopt the template; the reasons for its s
   Change the tracker prefix and the repository name to your own when you rename the module.
   A changed number changes the rule that states it, in the same pull request.
 - **Remove:** delete the `docs` step from the `check` recipe in the root `justfile`, the directory `backend/tools/docscheck`, and the "Writing docs" rules that only the gate enforced.
+- **The comment rule is separate:** `just check comments` runs `backend/tools/commentcheck`, which allows only directives, license headers and doc pointers in Go code (rule 18).
+  To allow prose comments again, delete the `comments` step, that directory and rule 18; the doc pointers already in the code stay verified by the `docs` step.
 
 ## Dependencies
 

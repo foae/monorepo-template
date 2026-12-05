@@ -8,13 +8,11 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-// NewLogger returns a JSON logger that correlates context-bearing records with
-// their trace and span. Correlation fields follow the active slog group.
+// docs/implementation-rules.md#observability-diagnostics-without-payloads
 func NewLogger(writer io.Writer, level slog.Level) *slog.Logger {
 	return slog.New(traceHandler{Handler: slog.NewJSONHandler(writer, &slog.HandlerOptions{
 		Level: level,
 		ReplaceAttr: func(groups []string, attr slog.Attr) slog.Attr {
-			// Log route templates, not user-controlled URLs or path parameters.
 			if len(groups) > 0 && groups[len(groups)-1] == "request" {
 				switch attr.Key {
 				case "path", "query", "params", "referer":

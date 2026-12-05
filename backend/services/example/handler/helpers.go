@@ -23,12 +23,10 @@ func writeError(w http.ResponseWriter, status int, errType, message string) {
 	})
 }
 
-// extractOwnerID reads the owner identity from the X-Owner-Id header.
 func extractOwnerID(r *http.Request) string {
 	return r.Header.Get("X-Owner-Id")
 }
 
-// itemToResponse converts a sqlc.Item to an API response.
 func itemToResponse(item sqlc.Item) ItemResponse {
 	return ItemResponse{
 		ID:        uuidToString(item.ID),

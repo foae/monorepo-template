@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
+// docs/implementation-rules.md#tests
 func TestReplaceHost(t *testing.T) {
-	// Environment variables are process-global; these cases must not run in parallel.
 	for _, tc := range []struct {
 		name, override, value, want string
 		wantErr                     bool

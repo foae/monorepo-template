@@ -13,8 +13,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// ErrorKind classifies errors without exposing messages, addresses or payloads.
-// SQLSTATE is the only externally supplied label, bounded to five ASCII characters.
+// docs/implementation-rules.md#observability-diagnostics-without-payloads
 func ErrorKind(err error) string {
 	if err == nil {
 		return "none"
@@ -98,7 +97,6 @@ func ErrorKind(err error) string {
 	return "unknown"
 }
 
-// diagnosticError retains only a safe classification, never the original payload.
 type diagnosticError struct {
 	operation string
 	kind      string

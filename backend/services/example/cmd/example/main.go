@@ -54,7 +54,6 @@ type config struct {
 	DrainDelay      time.Duration `env:"HTTP_DRAIN_DELAY" envDefault:"5s"`
 }
 
-// buildLoggerMiddleware logs requests without recording credentials or bodies.
 func buildLoggerMiddleware(logger *slog.Logger) func(http.Handler) http.Handler {
 	filters := []slogchi.Filter{
 		slogchi.IgnorePath(
@@ -76,15 +75,14 @@ func buildLoggerMiddleware(logger *slog.Logger) func(http.Handler) http.Handler 
 	return slogchi.NewWithConfig(logger, cfg)
 }
 
+// docs/implementation-rules.md#cmd-startup
 func main() {
-	// The automaxprocs blank import runs before main; its upstream init log is
-	// the only plain-text logging exception.
 	slog.SetDefault(observability.NewLogger(os.Stdout, slog.LevelInfo))
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
 	go func() {
 		<-ctx.Done()
-		stop() // Restore default signal handling so a second signal forces exit.
+		stop()
 	}()
 	if err := run(ctx); err != nil {
 		slog.Error("service stopped", "error", err)
@@ -92,13 +90,13 @@ func main() {
 	}
 }
 
+// docs/implementation-rules.md#cmd-startup
 func loadConfig() (config, error) {
 	var cfg config
 	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return cfg, errors.New("load .env: invalid or unreadable configuration")
 	}
 	if err := env.Parse(&cfg); err != nil {
-		// env errors can contain the supplied value, including credentials.
 		var parse env.ParseError
 		if errors.As(err, &parse) {
 			return cfg, fmt.Errorf("parse configuration field %s: invalid value", parse.Name)
@@ -129,6 +127,7 @@ func loadConfig() (config, error) {
 	return cfg, nil
 }
 
+// docs/implementation-rules.md#cmd-startup
 func run(ctx context.Context) (result error) {
 	cfg, err := loadConfig()
 	if err != nil {
@@ -143,7 +142,6 @@ func run(ctx context.Context) (result error) {
 	slog.InfoContext(ctx, "starting service", "service", cfg.ServiceName, "version", cfg.ServiceVersion)
 	slog.DebugContext(ctx, "development logging enabled")
 
-	// Bind synchronously: no false readiness and no wait for a signal on failure.
 	listener, err := net.Listen("tcp", cfg.HTTPListenAddr)
 	if err != nil {
 		return fmt.Errorf("listen HTTP: %s", observability.ErrorKind(err))
@@ -185,7 +183,6 @@ func run(ctx context.Context) (result error) {
 		httputil.ReqMonitor(cfg.ServiceName),
 		httputil.Recoverer,
 	)
-	// Forwarded client IP headers are not trusted without a configured proxy.
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, "OK")
 	})
@@ -204,7 +201,6 @@ func run(ctx context.Context) (result error) {
 		api.Get("/items/{id}", h.HandleGetItem())
 		api.Delete("/items/{id}", h.HandleDeleteItem())
 	})
-	// A disabled tracer provider makes this wrapper a no-op for span export.
 	httpSrv := &http.Server{
 		Handler: otelhttp.NewHandler(r, cfg.ServiceName, otelhttp.WithFilter(func(r *http.Request) bool {
 			switch r.URL.Path {
@@ -223,14 +219,12 @@ func run(ctx context.Context) (result error) {
 	drained, err := serve(ctx, httpSrv, listener, &shuttingDown, cfg.ShutdownTimeout, cfg.DrainDelay,
 		func(ctx context.Context) { core.StartWorker(ctx, worker, cfg.WorkerInterval) })
 	if drained {
-		// Never close dependencies under work that exceeded the shutdown deadline.
 		svc.Close()
 	}
 	return err
 }
 
-// net/http diagnostic text can contain panic values, URLs, and peer input.
-// Preserve severity without forwarding its unstructured payload.
+// docs/implementation-rules.md#cmd-shutdown
 type serverErrorWriter struct{}
 
 func (serverErrorWriter) Write(p []byte) (int, error) {
@@ -238,8 +232,7 @@ func (serverErrorWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// serve owns goroutines and the shutdown deadline. Dependencies remain alive
-// until both requests and the worker finish; main exits nonzero on timeout.
+// INV-6, docs/implementation-rules.md#cmd-shutdown
 func serve(ctx context.Context, srv *http.Server, listener net.Listener, shuttingDown *atomic.Bool,
 	timeout, drainDelay time.Duration, worker func(context.Context),
 ) (bool, error) {

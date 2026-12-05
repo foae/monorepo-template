@@ -6,9 +6,7 @@ import (
 	"strings"
 )
 
-// PanicStack returns the current goroutine's static function, file and line
-// metadata only. Unlike runtime/debug.Stack it never includes argument values,
-// which may contain credentials or other sensitive runtime data.
+// docs/implementation-rules.md#observability-diagnostics-without-payloads
 func PanicStack() string {
 	var pcs [64]uintptr
 	n := runtime.Callers(2, pcs[:])

@@ -5,12 +5,12 @@
 default:
     @just --list
 
-# Run the gate, or only the named steps: fmt vet tidy build test sqlc docs.
+# Run the gate, or only the named steps: fmt vet tidy build test sqlc docs comments.
 [positional-arguments]
 check *steps:
     #!/usr/bin/env bash
     set -uo pipefail
-    all="fmt vet tidy build test sqlc docs"
+    all="fmt vet tidy build test sqlc docs comments"
     run="$*"
     [[ $# -gt 0 ]] || run="$all"
     for s in $run; do
@@ -42,6 +42,7 @@ check *steps:
         return $rc
     }
     step_docs() { (cd backend && go run ./tools/docscheck); }
+    step_comments() { (cd backend && go run ./tools/commentcheck); }
     hint_for() {
         case "$1" in
             fmt) echo "run 'just fmt-all' in backend/" ;;
@@ -50,6 +51,7 @@ check *steps:
             build) echo "fix the build errors" ;;
             test) echo "rerun one test with 'go test -race -run <Name> ./<package>/' in backend/" ;;
             sqlc) echo "a vet failure names the query to fix; a diff means generated code is stale or was edited: run 'just sqlc-generate' in the service and commit the result; with no SQL service left, remove this step from the recipe" ;;
+            comments) echo "move a reason the code does not show to docs/implementation-rules.md and cite its heading, delete any other comment; if the checker misreads code, fix backend/tools/commentcheck and add the case to its tests, never cut the code" ;;
             docs) echo "each line names the file, the fix and the rule; the rules are 'Writing docs' in docs/README.md; if the content is correct, fix the check in backend/tools/docscheck and add the case to its tests" ;;
         esac
     }

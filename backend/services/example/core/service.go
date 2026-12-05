@@ -6,19 +6,16 @@ import (
 	"monorepo-template/backend/services/example/storage/postgres"
 )
 
-// Sentinel errors for the core layer. Handler maps these to HTTP status codes.
 var (
 	ErrItemNotFound     = errors.New("item not found")
 	ErrItemAccessDenied = errors.New("item does not belong to this owner")
 	ErrInvalidInput     = errors.New("invalid input")
 )
 
-// Service encapsulates all dependencies needed for business logic execution.
 type Service struct {
 	db *postgres.Client
 }
 
-// New creates a new service instance with all dependencies.
 func New(db *postgres.Client) (*Service, error) {
 	if db == nil {
 		return nil, errors.New("database client must not be nil")
@@ -29,7 +26,6 @@ func New(db *postgres.Client) (*Service, error) {
 	}, nil
 }
 
-// Close releases all service resources.
 func (s *Service) Close() {
 	s.db.Close()
 }

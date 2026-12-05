@@ -10,7 +10,6 @@ import (
 	"monorepo-template/backend/services/example/core"
 )
 
-// mapItemError maps core-layer errors to HTTP status codes.
 func mapItemError(err error) int {
 	switch {
 	case errors.Is(err, core.ErrItemNotFound):
@@ -24,7 +23,7 @@ func mapItemError(err error) int {
 	}
 }
 
-// itemErrorMessage exposes only fixed public messages, never wrapped details.
+// docs/implementation-rules.md#handler-errors
 func itemErrorMessage(err error) string {
 	switch {
 	case errors.Is(err, core.ErrItemNotFound):
@@ -38,10 +37,10 @@ func itemErrorMessage(err error) string {
 	}
 }
 
+// docs/implementation-rules.md#handler-errors
 func writeItemError(ctx context.Context, w http.ResponseWriter, operation string, err error) {
 	status := mapItemError(err)
 	if status == http.StatusInternalServerError {
-		// Arbitrary error strings and request fields can contain credentials or PII.
 		slog.ErrorContext(ctx, "item operation failed", "operation", operation, "status", status, "error_kind", observability.ErrorKind(err))
 	}
 	writeError(w, status, operation+"_failed", itemErrorMessage(err))

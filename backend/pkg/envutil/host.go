@@ -10,9 +10,7 @@ import (
 	"strings"
 )
 
-// ReplaceHost applies envName+"_HOST" to a URL without changing its credentials,
-// port, path, or query. An optional override port is validated then ignored.
-// Empty overrides leave value unchanged. Errors never include configuration values.
+// docs/implementation-rules.md#envutil-host-overrides
 func ReplaceHost(envName, value string) (string, error) {
 	override := os.Getenv(envName + "_HOST")
 	if override == "" {
@@ -44,7 +42,6 @@ func ReplaceHost(envName, value string) (string, error) {
 
 func overrideHostname(value string) (string, error) {
 	invalid := errors.New("envutil: invalid host override")
-	// Parse bare IPv6 before looking for a port: its last component is not a port.
 	if addr, ok := normalizedIP(value); ok {
 		return addr, nil
 	}

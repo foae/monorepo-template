@@ -7,7 +7,6 @@ import (
 	"monorepo-template/backend/services/example/storage/postgres/sqlc"
 )
 
-// ListItems returns all items for the given owner.
 func (s *Service) ListItems(ctx context.Context, ownerID string) ([]sqlc.Item, error) {
 	items, err := s.db.Queries().ListItemsByOwner(ctx, ownerID)
 	if err != nil {
