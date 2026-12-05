@@ -1,22 +1,30 @@
 # Architecture
 
-Read this when changing package boundaries. For task-level instructions use [adding a service](adding-a-service.md); for runtime contracts use [patterns](patterns.md). The module's Go code is the source of truth.
+Read this when changing package boundaries.
+For task-level instructions use [adding a service](adding-a-service.md); for runtime contracts use [patterns](patterns.md).
+The module's Go code is the source of truth.
 
 ## Module Strategy
 
-There is a single `go.mod` at `backend/`. All services under `backend/services/` and all shared packages under `backend/pkg/` share one dependency tree. This means:
+There is a single `go.mod` at `backend/`.
+All services under `backend/services/` and all shared packages under `backend/pkg/` share one dependency tree.
+This means:
 
 - One `go.sum`, one dependency resolution pass, one `go mod tidy`.
 - Shared packages (`pkg/`) are imported directly without versioning gymnastics.
 - CI builds per-service by path (e.g., `go build ./services/example/cmd/example`), not per-module.
 
-The `backend/` directory exists to create a clean module boundary. Go tooling (build, test, vet) stays scoped to Go code. Everything outside `backend/` -- docs, infra configs, CI workflows -- is not part of the Go module.
+The `backend/` directory exists to create a clean module boundary.
+Go tooling (build, test, vet) stays scoped to Go code.
+Everything outside `backend/` -- docs, infra configs, CI workflows -- is not part of the Go module.
 
 ## The 4-Layer Model
 
 Every service follows a strict 4-layer architecture:
 
-The request dependency chain is `handler → core → storage → shared infrastructure`. `cmd` constructs and connects all four layers; it is not an intermediate request layer. The detailed import rules below are authoritative.
+The request dependency chain is `handler → core → storage → shared infrastructure`.
+`cmd` constructs and connects all four layers; it is not an intermediate request layer.
+The detailed import rules below are authoritative.
 
 ### cmd (Entry Point)
 
@@ -24,13 +32,17 @@ The request dependency chain is `handler → core → storage → shared infrast
 
 **File:** `cmd/<service>/main.go` -- single file, procedural, top-to-bottom boot sequence.
 
-**Key property:** cmd is the only layer that knows about all other layers. It wires everything together. See `cmd/example/main.go`.
+**Key property:** cmd is the only layer that knows about all other layers.
+It wires everything together.
+See `cmd/example/main.go`.
 
 ### core (Business Logic)
 
 **What goes here:** The `Service` struct holding dependencies (DB client), sentinel errors (`ErrItemNotFound`, etc.), business methods (create, delete, list), state machine transitions (PROVISIONING -> ACTIVE -> DELETING), background workers.
 
-**What does NOT go here:** Anything from `net/http`. No request/response types, no status codes, no headers. Core does not know it's behind an HTTP server.
+**What does NOT go here:** Anything from `net/http`.
+No request/response types, no status codes, no headers.
+Core does not know it's behind an HTTP server.
 
 **Key files:**
 - `core/service.go` -- Service struct, constructor, Close(), sentinel errors
@@ -42,9 +54,13 @@ The request dependency chain is `handler → core → storage → shared infrast
 
 **What goes here:** The `Handler` struct (holds `*core.Service`), HTTP handler functions returning `http.HandlerFunc`, request/response DTOs (`types.go`), error-to-status-code mapping (`errors.go`), helpers for JSON writing and owner extraction (`helpers.go`).
 
-**What does NOT go here:** Business logic. The handler is a translator: HTTP request -> core method call -> HTTP response. If you're writing an `if` that makes a business decision, it belongs in core.
+**What does NOT go here:** Business logic.
+The handler is a translator: HTTP request -> core method call -> HTTP response.
+If you're writing an `if` that makes a business decision, it belongs in core.
 
-**Import rule:** Handler imports `core` (to call methods and map errors). Handler imports `storage/postgres/sqlc` (to read generated model types for response conversion). Handler does NOT import `storage/postgres` (the DB client).
+**Import rule:** Handler imports `core` (to call methods and map errors).
+Handler imports `storage/postgres/sqlc` (to read generated model types for response conversion).
+Handler does NOT import `storage/postgres` (the DB client).
 
 ### storage (Data Access)
 
@@ -78,17 +94,23 @@ Rules:
 - `cmd` depends on everything (it's the wiring point).
 - `core` depends on `storage/postgres` (the client) and `storage/postgres/sqlc` (generated models).
 - `handler` depends on `core` (calls business methods, maps errors) and `storage/postgres/sqlc` (reads model types for response conversion).
-- `handler` does NOT depend on `storage/postgres` (the client). It never touches the DB directly.
+- `handler` does NOT depend on `storage/postgres` (the client).
+  It never touches the DB directly.
 - `storage/postgres` depends on `pkg/postgres` (shared pool wrapper) and `storage/postgres/sqlc` (generated code).
 - `pkg/` packages have zero dependencies on any service code.
 
 ## pkg/ Philosophy
 
-`pkg/` contains only genuinely shared, stable utilities. Criteria for inclusion:
+`pkg/` contains only genuinely shared, stable utilities.
+Criteria for inclusion:
 
-1. **Used by 2+ services** (or clearly will be). One-off helpers stay in the service.
-2. **Stable interface.** If the API is still evolving, keep it in the service until it settles.
-3. **No domain knowledge.** `pkg/` never imports service code. It provides infrastructure primitives (DB pools, metrics middleware, env var helpers, tracing setup), not business logic.
+1. **Used by 2+ services** (or clearly will be).
+   One-off helpers stay in the service.
+2. **Stable interface.**
+   If the API is still evolving, keep it in the service until it settles.
+3. **No domain knowledge.**
+   `pkg/` never imports service code.
+   It provides infrastructure primitives (DB pools, metrics middleware, env var helpers, tracing setup), not business logic.
 
 Current packages:
 

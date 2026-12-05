@@ -1,6 +1,7 @@
 # Infrastructure Services
 
-Per-service infrastructure configurations. Each subfolder contains the Dockerfile and any configuration/personalization files for that infrastructure component.
+Per-service infrastructure configurations.
+Each subfolder contains the Dockerfile and any configuration/personalization files for that infrastructure component.
 
 ## Convention
 

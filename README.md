@@ -1,17 +1,20 @@
 # monorepo-template
 
-A monorepo template for Go backend services: one Go module, shared packages, and a fully wired example service that shows the conventions every new service follows. Copy it, rename the module, and add services by cloning the example.
+A monorepo template for Go backend services: one Go module, shared packages, and a fully wired example service that shows the conventions every new service follows.
+Copy it, rename the module, and add services by cloning the example.
 
 The example service ships with a chi HTTP API, PostgreSQL via pgx and sqlc, embedded migrations, env-based config, slog JSON logging, Prometheus metrics, optional OpenTelemetry tracing, health and readiness endpoints, graceful shutdown, a background worker, a non-root Dockerfile, and `just` recipes for build, test, code generation, Docker, and releases.
 
 ## Start here: readers and agents
 
 1. Run the example using [getting started](docs/getting-started.md).
-2. Before changing Go, read [conventions](docs/conventions.md#read-by-task) and follow its task-specific links. Source links in [patterns](docs/patterns.md) are the implementation authority.
+2. Before changing Go, read [conventions](docs/conventions.md#read-by-task) and follow its task-specific links.
+   Source links in [patterns](docs/patterns.md) are the implementation authority.
 3. To adopt the repository, follow [using the template](docs/using-the-template.md); to add a service, follow [adding a service](docs/adding-a-service.md).
 4. Verify with `just check` and a real service/container smoke run before publishing via [releasing](docs/releasing.md).
 
-The example trusts `X-Owner-Id` from an authentication proxy; it is **not a public authentication system**. Prevent direct access, replace untrusted identity headers, and keep metrics private before deployment.
+The example trusts `X-Owner-Id` from an authentication proxy; it is **not a public authentication system**.
+Prevent direct access, replace untrusted identity headers, and keep metrics private before deployment.
 
 ## Quick start
 
@@ -33,7 +36,8 @@ curl -s -X POST localhost:8080/api/v1/items -H 'X-Owner-Id: alice' \
   -H 'Content-Type: application/json' -d '{"name":"first"}'
 ```
 
-Requires Go 1.27.3, [just](https://github.com/casey/just) 1.59.0, [sqlc](https://sqlc.dev/) 1.31.1, and PostgreSQL. Full setup, API examples, and configuration reference: [docs/getting-started.md](docs/getting-started.md).
+Requires Go 1.27.3, [just](https://github.com/casey/just) 1.59.0, [sqlc](https://sqlc.dev/) 1.31.1, and PostgreSQL.
+Full setup, API examples, and configuration reference: [docs/getting-started.md](docs/getting-started.md).
 
 ## Layout
 
