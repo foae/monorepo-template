@@ -180,5 +180,5 @@ Inject environment at runtime; never bake `.env` into the image.
 
 Go and build images are version-pinned, images by digest and GitHub actions by commit.
 Refresh all linked pins together.
-`just check` is the Go/SQL verification gate; CI additionally builds the container.
+`just check` is the verification gate; CI additionally builds the container.
 See [releasing](releasing.md) for publishing, which is separate from local verification.

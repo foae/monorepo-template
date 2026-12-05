@@ -22,13 +22,13 @@ Use [architecture](architecture.md) for boundaries and [patterns](patterns.md) f
 
 Before deployment, replace the example's trusted owner-header assumption with your actual authentication boundary, restrict metrics access, and configure database credentials/TLS.
 Tracing stays off unless explicitly enabled.
-Go checks cover every service; add each new SQL config to the root check recipe and each deployed image to CI.
+Go checks cover every service, and the `sqlc` step finds every `sqlc.yaml` under `backend/services/`; add each deployed image to CI.
 
 ## Everyday commands
 
 ```bash
 # repo root
-just check                 # all CI checks
+just check                 # the gate: every step, or only the steps you name (just check docs)
 just version               # latest release tag
 just release-next patch    # tag, push, and publish the next patch release (see releasing.md)
 
@@ -43,6 +43,16 @@ just docker-build | docker-run
 just --list                # everything available
 ```
 
+
+## The docs gate
+
+The docs and the check that keeps them in shape are part of the template: `just check docs` runs `backend/tools/docscheck` against the rules in the [docs index](README.md#writing-docs).
+Keep it, tune it or remove it when you adopt the template; the reasons for its shape are in [decisions.md](decisions.md).
+
+- **Tune:** every project choice is a constant in `backend/tools/docscheck/config.go`: the caps, the tracker's id prefix, the repository whose issue and pull request links count as ticket ids, the doc whose sections have a budget.
+  Change the tracker prefix and the repository name to your own when you rename the module.
+  A changed number changes the rule that states it, in the same pull request.
+- **Remove:** delete the `docs` step from the `check` recipe in the root `justfile`, the directory `backend/tools/docscheck`, and the "Writing docs" rules that only the gate enforced.
 
 ## Dependencies
 
