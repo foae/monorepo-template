@@ -3,6 +3,8 @@
 **Goal:** produce a runnable service with the example's configuration, safety and lifecycle contracts intact.
 First read [conventions](conventions.md); consult [patterns](patterns.md) only for the concern you are changing.
 
+Status: current
+
 ## 1. Copy a clean example
 
 From the repository root:

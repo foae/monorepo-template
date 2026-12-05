@@ -4,6 +4,8 @@ Read only the section relevant to the task.
 [Conventions](conventions.md) define repository rules; [patterns](patterns.md) link to implementation contracts.
 These procedures add investigation steps, not a second architecture or a general Go handbook.
 
+Status: current
+
 ## Debugging
 
 Use when a test fails, a request behaves incorrectly, or work hangs or races.

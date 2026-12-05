@@ -1,5 +1,10 @@
 # Continuous Integration and Releases
 
+What CI verifies on every push and pull request, and how a release is tagged and published.
+Read it when a change on `main` needs a release or a CI run fails.
+
+Status: current
+
 `.github/workflows/ci.yml` runs on every push to `main`, every pull request, and every `v*` tag: gofmt, `go vet`, `go build`, `go test -race`, a `go mod tidy` cleanliness check, `sqlc vet`/`sqlc diff` for every service, and a Docker build of the example service.
 
 Releases are SemVer tags on `main` published as GitHub releases.

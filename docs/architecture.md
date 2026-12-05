@@ -4,6 +4,8 @@ Read this when changing package boundaries.
 For task-level instructions use [adding a service](adding-a-service.md); for runtime contracts use [patterns](patterns.md).
 The module's Go code is the source of truth.
 
+Status: current
+
 ## Module Strategy
 
 There is a single `go.mod` at `backend/`.

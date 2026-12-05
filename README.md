@@ -8,7 +8,7 @@ The example service ships with a chi HTTP API, PostgreSQL via pgx and sqlc, embe
 ## Start here: readers and agents
 
 1. Run the example using [getting started](docs/getting-started.md).
-2. Before changing Go, read [conventions](docs/conventions.md#read-by-task) and follow its task-specific links.
+2. Before changing Go, read [conventions](docs/conventions.md) and follow the task-specific links in the [docs index](docs/README.md#read-by-task).
    Source links in [patterns](docs/patterns.md) are the implementation authority.
 3. To adopt the repository, follow [using the template](docs/using-the-template.md); to add a service, follow [adding a service](docs/adding-a-service.md).
 4. Verify with `just check` and a real service/container smoke run before publishing via [releasing](docs/releasing.md).
@@ -51,17 +51,7 @@ justfile            Repo-level recipes: check, version, release
 
 ## Documentation
 
-| Topic | Document |
-|-------|----------|
-| Setup, running the example, API, configuration | [docs/getting-started.md](docs/getting-started.md) |
-| Adopting the template, everyday commands, dependencies | [docs/using-the-template.md](docs/using-the-template.md) |
-| Layer model, module strategy, dependency flow | [docs/architecture.md](docs/architecture.md) |
-| Pattern reference (config, logging, shutdown, sqlc, idempotency, ...) | [docs/patterns.md](docs/patterns.md) |
-| Creating a new service step by step | [docs/adding-a-service.md](docs/adding-a-service.md) |
-| Naming, imports, errors, logging, testing rules | [docs/conventions.md](docs/conventions.md) |
-| On-demand debugging, refactoring, safety and trust-boundary checks | [docs/go-workflows.md](docs/go-workflows.md) |
-| CI, versioning, and publishing releases | [docs/releasing.md](docs/releasing.md) |
-| Contributor workflow summary | [CLAUDE.md](CLAUDE.md) |
+The [docs index](docs/README.md) lists every doc with the situation in which to read it.
 
 ## License
 
