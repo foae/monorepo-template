@@ -24,7 +24,7 @@ func run(w io.Writer) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("find repository root: %w", err)
 	}
-	root := strings.TrimSpace(string(out))
+	root := strings.TrimSuffix(string(out), "\n")
 	list := exec.Command("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard")
 	list.Dir = root
 	out, err = list.Output()

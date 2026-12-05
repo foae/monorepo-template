@@ -77,18 +77,22 @@ The numbers are stable: a gate message and a review cite "rule 6".
 4. **Status says which kind of doc it is** (*checked*).
    `Status: current` and nothing after it means the doc describes how things are now, and whoever changes the subject changes the doc in the same pull request.
    `Status: archived <yyyy-mm-dd>` is the only other status, and only under `docs/archive/`.
-5. **Links resolve and every doc is reachable from this index** (*checked*: relative links and their `#anchors`, by GitHub's anchor rule; reachability of every markdown file but the root `README.md` and `AGENTS.md`).
+5. **Links resolve and every doc is reachable from this index** (*checked*: every relative link names a file git tracks or would add, and its `#anchor` a heading of that file; every markdown file outside `docs/archive/`, other than the root `README.md` and `AGENTS.md`, is reached from this index through links between such files).
+   A path that runs through one of the two root files does not count: they are entry points, not part of the index.
+   Under `docs/archive/` only its `README.md` must be reached.
    External links are not checked.
-6. **Every read is small** (*checked*: the three caps below; not checked: that a line holds one sentence, or that a contents table covers every section).
+   The check reads inline links and reference definitions; a setext heading (underlined with `=` or `-`) gets no anchor, so headings are written with `#`.
+6. **Every read is small** (*checked*: the three caps below, outside `docs/archive/`; not checked: that a line holds one sentence, or that a contents table covers every section).
    - One sentence per line, at most 400 characters; a longer sentence breaks after a clause.
      A renderer joins the lines of a paragraph, so the page reads the same.
    - A table row is at most 1,200 characters; a table whose cells hold paragraphs is a list.
+     The check takes any line that starts with `|` for a table row, so rows are written with their leading pipe.
    - Fenced blocks are exempt, and hold commands, output or a layout, never paragraphs.
    - A doc over 60,000 bytes opens with a contents table: one linked row per section, with when to read it.
      [decisions.md](decisions.md) is exempt, because its headings are its contents.
    - A doc that outgrows one topic becomes a directory: one file per part and a `README.md` that is its contents.
      Headings keep their text across the move, so anchors hold.
-7. **Sections stand alone, and citations are stable** (*checked*: every `INV-n` cited in a doc or in code is assigned in [invariants.md](invariants.md) and none is assigned twice; every doc pointer in Go code names an existing doc and heading).
+7. **Sections stand alone, and citations are stable** (*checked*: every `INV-n` in a markdown file outside `docs/archive/` or in a comment of a hand-written Go file is assigned in [invariants.md](invariants.md) or retired there, and none is assigned twice; every `docs/<path>.md` in such a comment names an existing doc, and its `#anchor`, when given, a heading of it).
    A heading says what its section holds, and there is no "as above".
    Renaming a cited heading means updating its citations in the same pull request.
    Code cites a doc in a comment that holds nothing else: `// docs/implementation-rules.md#<anchor>` or `// INV-n`.
@@ -118,7 +122,7 @@ The numbers are stable: a gate message and a review cite "rule 6".
     What is designed and not built carries `[planned]`, on the heading when the whole section is planned, on the row or the sentence otherwise; `[proposed]` marks a shape that awaits the owner's decision.
     The pull request that builds it removes the marker and corrects the text to what was built.
     A doc carries no progress: no "in part", no "what remains", no owner, no delivery date.
-14. **No history, no tickets** (*checked*: no ticket id in any tracked file; not checked: history in prose).
+14. **No history, no tickets** (*checked*: in every UTF-8 file git tracks or would add, outside `docs/archive/`, no Plane id of the `GOMONO` project and no link or `owner/repo#n` reference to an issue or pull request of this repository; in markdown prose also no bare `#n`; not checked: history in prose).
     A doc says what is true now; git says what changed, when and why.
     No changelog prose, no account of a former state, no ticket id: not a Plane id of the `GOMONO` project, not a reference to an issue or a pull request of this repository.
     A ticket id belongs in the branch name, the commit subject and the pull request.

@@ -6,17 +6,22 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 )
 
-var archivedStatus = regexp.MustCompile(`^Status: archived \d{4}-\d{2}-\d{2}\s*$`)
+var (
+	archivedStatus = regexp.MustCompile(`^Status: archived (\d{4}-\d{2}-\d{2})\s*$`)
+	uriScheme      = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*:`)
+)
 
 type stats struct {
 	links      int
@@ -42,6 +47,8 @@ func (p problem) String() string {
 type checker struct {
 	root            string
 	present         []string
+	listed          map[string]bool
+	dirs            map[string]bool
 	docs            map[string]markdown
 	markdownExists  map[string]bool
 	archiveHasFiles bool
@@ -57,6 +64,8 @@ func rule(n string) string {
 func check(root string, files []string) ([]string, stats) {
 	c := &checker{
 		root:           root,
+		listed:         map[string]bool{},
+		dirs:           map[string]bool{},
 		docs:           map[string]markdown{},
 		markdownExists: map[string]bool{},
 		anchorCache:    map[string]map[string]bool{},
@@ -104,7 +113,7 @@ func (c *checker) load(files []string) {
 		if f == "" {
 			continue
 		}
-		info, err := os.Stat(c.abs(f))
+		info, err := os.Lstat(c.abs(f))
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
@@ -112,10 +121,17 @@ func (c *checker) load(files []string) {
 			c.add(f, 0, fmt.Sprintf("cannot be read: %v", err))
 			continue
 		}
-		if info.IsDir() {
+		if !info.Mode().IsRegular() {
 			continue
 		}
 		c.present = append(c.present, f)
+		c.listed[f] = true
+		for dir := path.Dir(f); ; dir = path.Dir(dir) {
+			c.dirs[dir] = true
+			if dir == "." {
+				break
+			}
+		}
 		if strings.HasPrefix(f, archiveDir) {
 			c.archiveHasFiles = true
 		}
@@ -171,7 +187,15 @@ func resolveLink(src, target string) (string, bool) {
 }
 
 func isExternal(target string) bool {
-	return strings.HasPrefix(target, "http:") || strings.HasPrefix(target, "https:") || strings.HasPrefix(target, "mailto:")
+	return strings.HasPrefix(target, "//") || uriScheme.MatchString(target)
+}
+
+func unescape(s string) string {
+	u, err := url.PathUnescape(s)
+	if err != nil {
+		return s
+	}
+	return u
 }
 
 func (c *checker) checkLinks() map[string][]string {
@@ -182,35 +206,42 @@ func (c *checker) checkLinks() map[string][]string {
 				continue
 			}
 			c.stats.links++
-			if frag, ok := strings.CutPrefix(l.target, "#"); ok {
-				if !c.anchorsOf(src)[frag] {
-					c.add(src, l.line, missingAnchor(frag, src))
-				}
-				continue
+			to, ok := c.checkLink(src, l)
+			if ok && !l.ref {
+				edges[src] = append(edges[src], to)
 			}
-			target, frag, hasFrag := strings.Cut(l.target, "#")
-			target, _, _ = strings.Cut(target, "?")
-			resolved, ok := resolveLink(src, target)
-			if !ok {
-				c.add(src, l.line, brokenLink(l.target))
-				continue
-			}
-			info, err := os.Stat(c.abs(resolved))
-			if err != nil {
-				c.add(src, l.line, brokenLink(l.target))
-				continue
-			}
-			if info.IsDir() {
-				edges[src] = append(edges[src], path.Join(resolved, "README.md"))
-				continue
-			}
-			if hasFrag && strings.HasSuffix(resolved, ".md") && !c.anchorsOf(resolved)[frag] {
-				c.add(src, l.line, missingAnchor(frag, resolved))
-			}
-			edges[src] = append(edges[src], resolved)
 		}
 	}
 	return edges
+}
+
+func (c *checker) checkLink(src string, l link) (string, bool) {
+	target, frag, _ := strings.Cut(l.target, "#")
+	target, _, _ = strings.Cut(target, "?")
+	target, frag = unescape(target), unescape(frag)
+	if target == "" {
+		if frag != "" && !c.anchorsOf(src)[frag] {
+			c.add(src, l.line, missingAnchor(frag, src))
+		}
+		return "", false
+	}
+	resolved, ok := resolveLink(src, target)
+	switch {
+	case !ok:
+	case c.listed[resolved]:
+		if frag != "" && strings.HasSuffix(resolved, ".md") && !c.anchorsOf(resolved)[frag] {
+			c.add(src, l.line, missingAnchor(frag, resolved))
+		}
+		return resolved, true
+	case c.dirs[resolved]:
+		readme := path.Join(resolved, "README.md")
+		if frag != "" && (!c.markdownExists[readme] || !c.anchorsOf(readme)[frag]) {
+			c.add(src, l.line, missingAnchor(frag, readme))
+		}
+		return readme, c.markdownExists[readme]
+	}
+	c.add(src, l.line, brokenLink(l.target))
+	return "", false
 }
 
 func brokenLink(target string) string {
@@ -241,36 +272,62 @@ func openingProblem(file string, d markdown) (int, string) {
 	if title < 0 {
 		return 0, noTitle
 	}
-	if !strings.HasPrefix(d.lines[title], "# ") {
+	if heading, ok := strings.CutPrefix(d.lines[title], "# "); !ok || strings.TrimSpace(heading) == "" {
 		return title + 1, noTitle
 	}
-	prose := false
+	prose, status := false, false
 	for i := title + 1; i < len(d.lines); i++ {
 		line := d.lines[i]
 		if d.fenced[i] {
 			continue
 		}
-		if strings.HasPrefix(line, "## ") {
+		if _, ok := d.sectionHeading(i); ok {
 			break
 		}
-		if strings.HasPrefix(line, "Status:") {
-			switch {
-			case !prose:
-				return i + 1, "the Status line comes after a paragraph saying what the doc covers and when to read it " + rule("3")
-			case strings.HasPrefix(file, archiveDir):
-				if !archivedStatus.MatchString(line) {
-					return i + 1, "a doc under " + archiveDir + " has the Status line 'Status: archived YYYY-MM-DD', the date it was archived " + rule("4")
-				}
-			case strings.TrimRightFunc(line, unicode.IsSpace) != "Status: current":
-				return i + 1, "a live doc's Status line is 'Status: current' and nothing after it " + rule("4")
+		if !strings.HasPrefix(line, "Status:") {
+			prose = prose || isProse(line)
+			continue
+		}
+		switch {
+		case status:
+			return i + 1, "a doc has one Status line; remove this one " + rule("4")
+		case !prose:
+			return i + 1, "the Status line comes after a paragraph saying what the doc covers and when to read it " + rule("3")
+		case strings.HasPrefix(file, archiveDir):
+			if !validArchivedStatus(line) {
+				return i + 1, "a doc under " + archiveDir + " has the Status line 'Status: archived YYYY-MM-DD', the date it was archived " + rule("4")
 			}
-			return 0, ""
+		case strings.TrimRightFunc(line, unicode.IsSpace) != "Status: current":
+			return i + 1, "a live doc's Status line is 'Status: current' and nothing after it " + rule("4")
 		}
-		if strings.TrimSpace(line) != "" {
-			prose = true
-		}
+		status = true
+	}
+	if status {
+		return 0, ""
 	}
 	return 0, "no Status line before the first '## ' heading: add 'Status: current' (under " + archiveDir + ", 'Status: archived YYYY-MM-DD') after the opening paragraph " + rule("4")
+}
+
+func isProse(line string) bool {
+	text := strings.TrimSpace(line)
+	if text == "" {
+		return false
+	}
+	for _, prefix := range []string{"#", "|", "<!--", "Status:"} {
+		if strings.HasPrefix(text, prefix) {
+			return false
+		}
+	}
+	return true
+}
+
+func validArchivedStatus(line string) bool {
+	m := archivedStatus.FindStringSubmatch(line)
+	if m == nil {
+		return false
+	}
+	_, err := time.Parse("2006-01-02", m[1])
+	return err == nil
 }
 
 func (c *checker) isLive(file string) bool {
@@ -307,7 +364,7 @@ func (c *checker) checkReachability(edges map[string][]string) {
 		}
 		c.add(f, 0, unreachable)
 	}
-	if c.archiveHasFiles && !seen[archiveIndex] {
+	if c.archiveHasFiles && (!c.markdownExists[archiveIndex] || !seen[archiveIndex]) {
 		c.add(archiveIndex, 0, unreachable)
 	}
 }

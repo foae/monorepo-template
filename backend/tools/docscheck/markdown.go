@@ -9,12 +9,13 @@ import (
 
 var (
 	fenceMark     = regexp.MustCompile("^\\s*(`{3,}|~{3,})(.*)$")
-	headingLine   = regexp.MustCompile(`^#{1,6}[ \t]+(.*)$`)
+	headingLine   = regexp.MustCompile(`^ {0,3}#{1,6}[ \t]+(.*)$`)
+	sectionLine   = regexp.MustCompile(`^ {0,3}## (.*)$`)
 	closingHashes = regexp.MustCompile(`(?:^|[ \t])#+$`)
 	inlineLink    = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
 	htmlAnchor    = regexp.MustCompile(`<a\s+(?:id|name)="([^"]+)"`)
-	linkTarget    = regexp.MustCompile(`\]\(([^)\s]+)`)
-	refDefinition = regexp.MustCompile(`^\s{0,3}\[[^\]]+\]:\s*(\S+)`)
+	linkTarget    = regexp.MustCompile(`\]\((?:<([^>]*)>|([^)\s]+))`)
+	refDefinition = regexp.MustCompile(`^\s{0,3}\[([^\]]+)\]:\s*(\S+)`)
 )
 
 type markdown struct {
@@ -26,6 +27,7 @@ type markdown struct {
 type link struct {
 	line   int
 	target string
+	ref    bool
 }
 
 func parseMarkdown(content []byte) markdown {
@@ -125,27 +127,47 @@ func slug(heading string) string {
 
 func (d markdown) anchors() map[string]bool {
 	found := map[string]bool{}
-	seen := map[string]int{}
+	issued := map[string]bool{}
 	for i, line := range d.lines {
 		if d.fenced[i] {
 			continue
 		}
-		for _, m := range htmlAnchor.FindAllStringSubmatch(line, -1) {
+		for _, m := range htmlAnchor.FindAllStringSubmatch(stripCodeSpans(line), -1) {
 			found[m[1]] = true
 		}
 		text, ok := headingText(line)
 		if !ok {
 			continue
 		}
-		s := slug(text)
-		n := seen[s]
-		seen[s] = n + 1
-		if n > 0 {
-			s = fmt.Sprintf("%s-%d", s, n)
-		}
+		s := uniqueSlug(slug(text), issued)
+		issued[s] = true
 		found[s] = true
 	}
 	return found
+}
+
+func uniqueSlug(base string, issued map[string]bool) string {
+	if !issued[base] {
+		return base
+	}
+	for n := 1; ; n++ {
+		s := fmt.Sprintf("%s-%d", base, n)
+		if !issued[s] {
+			return s
+		}
+	}
+}
+
+func (d markdown) sectionHeading(i int) (string, bool) {
+	if d.fenced[i] {
+		return "", false
+	}
+	m := sectionLine.FindStringSubmatch(d.lines[i])
+	if m == nil {
+		return "", false
+	}
+	text := strings.TrimSpace(m[1])
+	return text, text != ""
 }
 
 func (d markdown) links() []link {
@@ -156,10 +178,14 @@ func (d markdown) links() []link {
 		}
 		text := stripCodeSpans(line)
 		for _, m := range linkTarget.FindAllStringSubmatch(text, -1) {
-			out = append(out, link{line: i + 1, target: m[1]})
+			target := m[2]
+			if target == "" {
+				target = m[1]
+			}
+			out = append(out, link{line: i + 1, target: target})
 		}
-		if m := refDefinition.FindStringSubmatch(text); m != nil {
-			out = append(out, link{line: i + 1, target: m[1]})
+		if m := refDefinition.FindStringSubmatch(text); m != nil && !strings.HasPrefix(m[1], "^") {
+			out = append(out, link{line: i + 1, target: m[2], ref: true})
 		}
 	}
 	return out

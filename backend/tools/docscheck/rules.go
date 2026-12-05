@@ -13,17 +13,17 @@ import (
 )
 
 var (
-	trackerID    = regexp.MustCompile(regexp.QuoteMeta(trackerPrefix) + `-[0-9]+`)
-	repoRef      = regexp.MustCompile(`github\.com/` + regexp.QuoteMeta(repository) + `/(?:issues|pull)/[0-9]+`)
-	hashRef      = regexp.MustCompile(`(?:^|[\s(\[])(#[0-9]+)\b`)
-	inlineTarget = regexp.MustCompile(`\](\([^)\s]*\))`)
+	trackerID  = regexp.MustCompile(`(?i)` + regexp.QuoteMeta(trackerPrefix) + `-[0-9]+`)
+	repoRef    = regexp.MustCompile(`(?i)github\.com/` + regexp.QuoteMeta(repository) + `/(?:issues|pull)/[0-9]+`)
+	repoShort  = regexp.MustCompile(`(?i)` + regexp.QuoteMeta(repository) + `#[0-9]+`)
+	hashRef    = regexp.MustCompile(`(?:^|[\s(\[])(#[0-9]+)\b`)
+	inlineDest = regexp.MustCompile(`\]\([^)]*\)`)
 
-	identDefinition = regexp.MustCompile(`^\s*(?:[-*+] |\d+[.)] |\| ?)?(?:\*\*)?(` + identPrefix + `-\d+[a-z]?)\b`)
-	identRetirement = regexp.MustCompile(`\b(` + identPrefix + `-\d+[a-z]?) is retired\b`)
+	identDefinition = regexp.MustCompile(`^\s*[-*+] (?:\*\*)?(` + identPrefix + `-\d+[a-z]?):`)
+	identRetirement = regexp.MustCompile(`\b(` + identPrefix + `-\d+[a-z]?)(?:\*\*)? is retired\b`)
 	identCitation   = regexp.MustCompile(`\b` + identPrefix + `-\d+[a-z]?\b`)
 
-	pointerAtom    = `(?:` + identPrefix + `-\d+[a-z]?|` + regexp.QuoteMeta(docsRoot) + `[A-Za-z0-9_./-]+\.md(?:#[A-Za-z0-9_-]+)?)`
-	pointerComment = regexp.MustCompile(`^ *` + pointerAtom + `(?: *, *` + pointerAtom + `)* *$`)
+	docPointer = regexp.MustCompile(regexp.QuoteMeta(docsRoot) + `[A-Za-z0-9_./-]+\.md(?:#[^\s,;).]*)?`)
 )
 
 func (c *checker) checkTickets() {
@@ -63,15 +63,16 @@ func ticketMatches(line string, markdownProse bool) []string {
 	for _, loc := range trackerID.FindAllStringIndex(line, -1) {
 		if loc[0] > 0 {
 			r, _ := utf8.DecodeLastRuneInString(line[:loc[0]])
-			if r == '/' || r == '-' || unicode.IsLetter(r) || unicode.IsDigit(r) {
+			if unicode.IsLetter(r) || unicode.IsDigit(r) {
 				continue
 			}
 		}
 		out = append(out, line[loc[0]:loc[1]])
 	}
 	out = append(out, repoRef.FindAllString(line, -1)...)
+	out = append(out, repoShort.FindAllString(line, -1)...)
 	if markdownProse {
-		for _, m := range hashRef.FindAllStringSubmatch(inlineTarget.ReplaceAllString(stripCodeSpans(line), "]"), -1) {
+		for _, m := range hashRef.FindAllStringSubmatch(inlineDest.ReplaceAllString(stripCodeSpans(line), "]"), -1) {
 			out = append(out, m[1])
 		}
 	}
@@ -89,7 +90,7 @@ func (c *checker) checkShape() {
 			if d.fenced[i] {
 				continue
 			}
-			if strings.HasPrefix(line, "## ") {
+			if _, ok := d.sectionHeading(i); ok {
 				sections = true
 			}
 			n := utf8.RuneCountInString(line)
@@ -183,17 +184,24 @@ func (c *checker) checkPointers(ids identifiers) {
 		}
 		for _, group := range file.Comments {
 			for _, comment := range group.List {
-				body, ok := strings.CutPrefix(comment.Text, "//")
-				if !ok || !pointerComment.MatchString(body) {
-					continue
-				}
-				line := fset.Position(comment.Slash).Line
-				for _, atom := range strings.Split(body, ",") {
-					c.checkPointer(f, line, strings.TrimSpace(atom), ids)
+				start := fset.Position(comment.Slash).Line
+				body := commentBody(comment.Text)
+				for _, re := range []*regexp.Regexp{identCitation, docPointer} {
+					for _, loc := range re.FindAllStringIndex(body, -1) {
+						line := start + strings.Count(body[:loc[0]], "\n")
+						c.checkPointer(f, line, body[loc[0]:loc[1]], ids)
+					}
 				}
 			}
 		}
 	}
+}
+
+func commentBody(text string) string {
+	if body, ok := strings.CutPrefix(text, "//"); ok {
+		return body
+	}
+	return strings.TrimSuffix(strings.TrimPrefix(text, "/*"), "*/")
 }
 
 func (c *checker) checkPointer(file string, line int, atom string, ids identifiers) {
@@ -213,7 +221,7 @@ func (c *checker) checkPointer(file string, line int, atom string, ids identifie
 		c.add(file, line, fmt.Sprintf("code pointer target %s does not exist %s", target, rule("7")))
 		return
 	}
-	if hasFrag && !c.anchorsOf(target)[frag] {
+	if hasFrag && (frag == "" || !c.anchorsOf(target)[frag]) {
 		c.add(file, line, fmt.Sprintf("code pointer anchor #%s not found in %s: a renamed heading takes its citations with it %s", frag, target, rule("7")))
 		return
 	}
@@ -229,8 +237,8 @@ type section struct {
 func sections(d markdown) []section {
 	var out []section
 	for i, line := range d.lines {
-		if !d.fenced[i] && strings.HasPrefix(line, "## ") {
-			out = append(out, section{line: i + 1, heading: strings.TrimSpace(line[3:])})
+		if heading, ok := d.sectionHeading(i); ok {
+			out = append(out, section{line: i + 1, heading: heading})
 			continue
 		}
 		text := strings.TrimSpace(line)

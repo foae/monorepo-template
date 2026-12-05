@@ -6,8 +6,10 @@ Each item states the invariant, why it holds and where its detail lives; the det
 
 Status: current
 
+An invariant is assigned by a list item that starts with its identifier and a colon, as below; any other mention of an identifier is a citation.
 An identifier is never reused.
-An invariant added between two others takes a letter suffix instead of renumbering its neighbours, and a removed one stays listed as retired.
+An invariant added between two others takes a letter suffix instead of renumbering its neighbours.
+A removed one is replaced by a list item that says its identifier is retired, in those words, so that old citations still resolve.
 
 - **INV-1: A request flows `handler → core → storage`, and only `cmd` knows every layer.**
   `handler` never imports the storage client, `core` never imports `net/http`, and `pkg/` never imports service code.

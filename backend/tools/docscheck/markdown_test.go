@@ -86,15 +86,23 @@ func TestAnchors(t *testing.T) {
 		"## Fenced",
 		"```",
 		`<a id="custom"></a> <a name="named"></a>`,
+		"   ## Indented",
+		"    ## Four",
+		"## A",
+		"## A-1",
+		"## A",
+		"`<a id=\"spanned\"></a>`",
 	}, "\n")))
 	got := d.anchors()
-	for _, want := range []string{"title", "dup", "dup-1", "c", "custom", "named"} {
+	for _, want := range []string{"title", "dup", "dup-1", "c", "custom", "named", "indented", "a", "a-1", "a-2"} {
 		if !got[want] {
 			t.Errorf("anchor %q missing from %v", want, got)
 		}
 	}
-	if got["fenced"] {
-		t.Errorf("a heading inside a fence produced an anchor")
+	for _, unwanted := range []string{"fenced", "four", "a-3", "spanned"} {
+		if got[unwanted] {
+			t.Errorf("unexpected anchor %q in %v", unwanted, got)
+		}
 	}
 }
 
@@ -107,8 +115,10 @@ func TestLinks(t *testing.T) {
 		"[fenced](f.md)",
 		"```",
 		"   [ref]: r.md",
+		"[^1]: footnote.md",
+		"[b](<b c.md#x> \"t\") and [e](<>)",
 	}, "\n")))
-	want := []link{{1, "a.md"}, {1, "i.png"}, {6, "r.md"}}
+	want := []link{{1, "a.md", false}, {1, "i.png", false}, {6, "r.md", true}, {8, "b c.md#x", false}, {8, "", false}}
 	if got := d.links(); !slices.Equal(got, want) {
 		t.Errorf("links() = %v, want %v", got, want)
 	}
@@ -125,6 +135,8 @@ func TestSections(t *testing.T) {
 		{"rewrapped", "## A\n  alpha beta  \n\n gamma delta\n", []section{{1, "A", 23}}},
 		{"rewrapped into three lines", "## A\nalpha\nbeta gamma\ndelta\n", []section{{1, "A", 23}}},
 		{"fenced lines count, fenced headings do not", "## A\n```\n## B\n```\n", []section{{1, "A", 13}}},
+		{"indented heading", "Preface.\n   ## A\nalpha\n    ## B\n", []section{{2, "A", 11}}},
+		{"heading without text", "## A\nalpha\n## \n", []section{{1, "A", 9}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
