@@ -2,7 +2,9 @@
 
 Read this when maintaining the guidance, not as a prerequisite for Go work.
 
-The [task index](conventions.md#read-by-task), [lifecycle rules](patterns.md#context-and-concurrency-ownership) and [change workflows](go-workflows.md) are maintained in this repository so they travel with forks.
+Status: current
+
+The [task index](README.md#read-by-task), [lifecycle rules](patterns.md#context-and-concurrency-ownership) and [change workflows](go-workflows.md) are maintained in this repository so they travel with forks.
 No upstream skill installation, global agent setup or harness-specific command is required.
 Add a thin `.agents/skills/` adapter only if it provides a demonstrated discovery or invocation benefit; it must link to these docs rather than duplicate their rules.
 

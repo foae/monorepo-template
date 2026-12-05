@@ -1,5 +1,10 @@
 # Using This Template for Your Own Project
 
+The steps that turn a copy of this repository into your own project, then the everyday commands and the dependency workflow.
+Read it when you adopt the template.
+
+Status: current
+
 Read [conventions](conventions.md) before editing Go.
 Use [architecture](architecture.md) for boundaries and [patterns](patterns.md) for a specific runtime concern; avoid loading every guide for a small change.
 

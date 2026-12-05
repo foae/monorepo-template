@@ -3,6 +3,8 @@
 Use this page to run the unmodified example.
 To change code, start with [conventions](conventions.md); to create your own service, use [adding a service](adding-a-service.md).
 
+Status: current
+
 ## Prerequisites
 
 | Tool | Pinned version | Source of truth |

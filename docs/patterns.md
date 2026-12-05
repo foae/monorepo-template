@@ -4,6 +4,8 @@ Read [conventions](conventions.md) before editing Go.
 Use this reference for one concern at a time; the linked source is authoritative, not a second copy of the implementation.
 For the module and layer boundaries, see [architecture](architecture.md).
 
+Status: current
+
 ## Configuration and startup
 
 **Source:** [`cmd/example/main.go`](../backend/services/example/cmd/example/main.go), [`envutil/host.go`](../backend/pkg/envutil/host.go).
