@@ -8,6 +8,17 @@ import (
 	"testing"
 )
 
+func TestMain(m *testing.M) {
+	for _, kv := range os.Environ() {
+		if name, _, _ := strings.Cut(kv, "="); strings.HasPrefix(name, "GIT_") {
+			os.Unsetenv(name)
+		}
+	}
+	os.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	os.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	os.Exit(m.Run())
+}
+
 func TestRunReadsTrackedAndUntrackedGoFiles(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()

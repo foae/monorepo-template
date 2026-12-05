@@ -16,10 +16,11 @@ var (
 	trackerID     = regexp.MustCompile(`(?i)` + regexp.QuoteMeta(trackerPrefix) + `-[0-9]+`)
 	repoRef       = regexp.MustCompile(`(?i)github\.com/` + regexp.QuoteMeta(repository) + `/(?:issues|pull)/[0-9]+`)
 	repoShort     = regexp.MustCompile(`(?i)` + regexp.QuoteMeta(repository) + `#[0-9]+`)
-	sentenceEnd   = regexp.MustCompile("[.?!][)\"'*\\]]*$")
-	sentenceStart = regexp.MustCompile("^[A-Z`\\[(\"']")
+	sentenceEnd   = regexp.MustCompile("[.?!][)\"'*_\\]]*$")
+	sentenceStart = regexp.MustCompile("^[A-Z`\\[(\"'*_]")
 	listMarker    = regexp.MustCompile(`^(?:[-*+]|\d+[.)])\s+`)
-	bareURL       = regexp.MustCompile(`<?https?://[^\s>]+>?`)
+	bareURL       = regexp.MustCompile(`<?https?://[^\s>]*[^\s>.,;:!?]>?`)
+	referenceLink = regexp.MustCompile(`\[[^\]]*\]\[[^\]]*\]`)
 	hashRef       = regexp.MustCompile(`(?:^|[\s(\[])(#[0-9]+)\b`)
 	inlineDest    = regexp.MustCompile(`\]\([^)]*\)`)
 
@@ -122,11 +123,13 @@ func (c *checker) checkShape() {
 
 func holdsTwoSentences(line string) bool {
 	text := strings.TrimLeftFunc(line, unicode.IsSpace)
-	if text == "" || strings.ContainsRune("#<>", rune(text[0])) || strings.HasPrefix(text, "Status:") {
+	text = strings.TrimLeft(text, "> ")
+	if text == "" || text[0] == '#' || text[0] == '<' {
 		return false
 	}
 	text = listMarker.ReplaceAllString(text, "")
 	text = inlineLink.ReplaceAllString(maskCodeSpans(text), "[]")
+	text = referenceLink.ReplaceAllString(text, "[]")
 	text = bareURL.ReplaceAllString(text, "[]")
 	depth := 0
 	for i, r := range text {
@@ -136,7 +139,7 @@ func holdsTwoSentences(line string) bool {
 		case ')':
 			depth = max(0, depth-1)
 		case ' ':
-			if depth == 0 && sentenceEnd.MatchString(text[:i]) && sentenceStart.MatchString(text[i+1:]) && !endsWithAbbreviation(text[:i]) {
+			if depth == 0 && sentenceEnd.MatchString(text[:i]) && sentenceStart.MatchString(strings.TrimLeft(text[i+1:], " ")) && !endsWithAbbreviation(text[:i]) {
 				return true
 			}
 		}
@@ -166,7 +169,7 @@ func maskCodeSpans(line string) string {
 }
 
 func endsWithAbbreviation(before string) bool {
-	lower := strings.ToLower(strings.TrimRight(before, `)"'*]`))
+	lower := strings.ToLower(strings.TrimRight(before, `)"'*_]`))
 	for _, a := range abbreviations {
 		if rest, ok := strings.CutSuffix(lower, a); ok {
 			r, _ := utf8.DecodeLastRuneInString(rest)

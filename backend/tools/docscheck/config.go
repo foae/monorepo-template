@@ -24,7 +24,7 @@ const (
 )
 
 var (
-	abbreviations  = []string{"e.g.", "i.e.", "vs.", "cf.", "etc.", "approx.", "resp.", "no.", "fig.", "sec."}
+	abbreviations  = []string{"e.g.", "i.e.", "vs.", "cf.", "etc.", "approx.", "resp.", "fig.", "sec."}
 	rootDocs       = map[string]bool{"README.md": true, "AGENTS.md": true}
 	contentsExempt = map[string]bool{"docs/decisions.md": true}
 )

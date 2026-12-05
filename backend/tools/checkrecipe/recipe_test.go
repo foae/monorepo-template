@@ -16,13 +16,12 @@ if [ "$name" = sha256sum ]; then
 fi
 if [ "$name" = gofmt ]; then
 	[ -n "$STUB_UNFORMATTED" ] && echo bad.go
-	exit 0
 fi
 if [ "$name $1 $2" = "go mod tidy" ] && [ -n "$STUB_TIDY_CHANGES" ]; then
 	echo changed >> go.mod
 fi
 case "$STUB_FAIL" in
-"$name $1 $2") echo "stub: $name $* failed"; exit 1 ;;
+"$name $1 $2" | "$name $1 $2 $3") echo "stub: $name $* failed" >&2; exit 1 ;;
 esac
 exit 0
 `
@@ -66,7 +65,12 @@ func check(t *testing.T, root, bin string, env []string, steps ...string) (strin
 	}
 	args := append([]string{"--justfile", filepath.Join(root, "justfile"), "--working-directory", root, "check"}, steps...)
 	cmd := exec.Command(just, args...)
-	cmd.Env = append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"), "STUB_REAL_PATH="+os.Getenv("PATH"))
+	for _, kv := range os.Environ() {
+		if !strings.HasPrefix(kv, "JUST_") {
+			cmd.Env = append(cmd.Env, kv)
+		}
+	}
+	cmd.Env = append(cmd.Env, "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"), "STUB_REAL_PATH="+os.Getenv("PATH"))
 	cmd.Env = append(cmd.Env, env...)
 	out, err := cmd.CombinedOutput()
 	code := 0
@@ -96,6 +100,7 @@ func TestAFailingStepFailsTheRun(t *testing.T) {
 		env  string
 	}{
 		{"fmt", "STUB_UNFORMATTED=1"},
+		{"fmt", "STUB_FAIL=gofmt -l ."},
 		{"vet", "STUB_FAIL=go vet ./..."},
 		{"tidy", "STUB_FAIL=go mod tidy"},
 		{"tidy", "STUB_TIDY_CHANGES=1"},
@@ -116,6 +121,27 @@ func TestAFailingStepFailsTheRun(t *testing.T) {
 			}
 			if strings.Count(out, "PASS  ") != 7 {
 				t.Fatalf("the other steps did not all run and pass:\n%s", out)
+			}
+		})
+	}
+}
+
+func TestSqlcFailsWhenAnyConfigurationFails(t *testing.T) {
+	t.Parallel()
+	for _, service := range []string{"example", "other"} {
+		t.Run(service, func(t *testing.T) {
+			t.Parallel()
+			root, bin := tree(t)
+			other := filepath.Join(root, "backend", "services", "other")
+			if err := os.MkdirAll(other, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(other, "sqlc.yaml"), []byte("version: 2\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			out, code := check(t, root, bin, []string{"STUB_FAIL=sqlc vet -f backend/services/" + service + "/sqlc.yaml"}, "sqlc")
+			if code != 1 || !strings.Contains(out, "FAIL  sqlc") {
+				t.Fatalf("exit %d, output:\n%s", code, out)
 			}
 		})
 	}

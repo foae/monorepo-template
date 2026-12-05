@@ -8,6 +8,17 @@ import (
 	"testing"
 )
 
+func TestMain(m *testing.M) {
+	for _, kv := range os.Environ() {
+		if name, _, _ := strings.Cut(kv, "="); strings.HasPrefix(name, "GIT_") {
+			os.Unsetenv(name)
+		}
+	}
+	os.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	os.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	os.Exit(m.Run())
+}
+
 func gitRepo(t *testing.T, files map[string]string) string {
 	t.Helper()
 	root := t.TempDir()
@@ -97,9 +108,15 @@ func TestHoldsTwoSentences(t *testing.T) {
 		{"inside parentheses", "It stops (see below. Then it exits) at once.", false},
 		{"lowercase after a stop", "It runs v1.2. then stops.", false},
 		{"version number", "Requires Go 1.27.3 and Just.", false},
-		{"url", "Read https://example.com/a. B is elsewhere.", false},
+		{"url", "Read https://example.com/a. B is elsewhere.", true},
+		{"url with a full stop inside", "Read https://example.com/a.B for more", false},
+		{"the word no", "The answer is no. Ask again.", true},
+		{"block quote", "> Quote one. Quote two.", true},
+		{"two spaces", "Done.  Then two spaces.", true},
+		{"emphasis start", "It runs. **Never** run it twice.", true},
+		{"underscore emphasis", "Use _this._ Then that.", true},
+		{"reference link text", "See [the docs. Really][ref] now.", false},
 		{"heading", "# One. Two", false},
-		{"status line", "Status: current. Really", false},
 		{"html", "<a id=\"x\"></a> One. Two", false},
 		{"ellipsis then capital", "Wait... Then go.", true},
 	} {

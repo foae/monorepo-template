@@ -6,7 +6,7 @@ This file is the only agent instruction file in the repository.
 ## Start here
 
 1. Read [docs/README.md](docs/README.md), the docs index, and go only as deep as the task needs.
-   Search before you open: every line of a doc is one sentence of at most 400 characters, so `rg -n '<term>' docs/` returns the sentences that matter.
+   Search before you open: every prose line of a doc is one sentence of at most 400 characters, so `rg -n '<term>' docs/` returns the sentences that matter.
 2. Before changing Go, read [docs/invariants.md](docs/invariants.md), [docs/conventions.md](docs/conventions.md), and the section of [docs/implementation-rules.md](docs/implementation-rules.md) for the package you change.
 3. Before writing or moving a doc, read "Writing docs" and "Where new docs go" in [docs/README.md](docs/README.md#writing-docs).
 
@@ -17,10 +17,11 @@ just check                 # the gate, every step: fmt vet tidy build test sqlc 
 just check docs comments   # only the named steps; this is what a docs-only change needs
 just sqlc-generate         # in backend/services/<name>/, after editing q.sql or a migration; commit the result
 git blame -C -C --ignore-revs-file .git-blame-ignore-revs <file>
+git log -S '<phrase>'       # when and why a line changed; the reason is in the commit and its pull request
 ```
 
 Run `just check` from the repository root before committing, and report its final line verbatim when you say a change is done.
-CI runs the same recipe and a Docker build; it does not block a merge, so read the run after every merge: `gh run list --branch main`, then `gh run view <id> --log-failed`.
+CI runs the same recipe and a Docker build; it does not block a merge, so read the run after every merge: `gh run list --branch <branch>`, then `gh run view <id> --log-failed`.
 
 A failed step prints a `hint:` line: apply it, then re-run that step by name.
 If the gate reads correct content as a violation, the gate is wrong: fix the check under `backend/tools/` and add the case to its tests; never change correct content or cut code to pass.

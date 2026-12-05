@@ -8,7 +8,7 @@ Status: current
 ## How the docs are layered
 
 ```
-AGENTS.md         read on every task: what the repository is, commands, rules, a map
+AGENTS.md         read on every task: what the repository is, commands, rules
 docs/README.md    this index: what exists and when to read it, the writing rules, where new docs go
 docs/*.md         one topic per doc: what it covers and when to read it first, then sections that stand alone
 <dir>/README.md   beside code or configuration: what that directory holds
@@ -85,11 +85,12 @@ The numbers are stable: a gate message and a review cite "rule 6".
 6. **Every read is small** (*checked*: the three caps below and one sentence per line, outside `docs/archive/`; not checked: that a contents table covers every section).
    - One sentence per line, at most 400 characters; a longer sentence breaks after a clause.
      A renderer joins the lines of a paragraph, so the page reads the same.
-     The check takes a full stop, question mark or exclamation mark followed by a space and a capital letter, a code span or a link for the end of a sentence, outside parentheses, headings and table rows.
+     The check takes a full stop, question mark or exclamation mark followed by a space and a capital letter, a code span, a link, a quote or emphasis for the end of a sentence, outside parentheses, headings, table rows and lines that start with an HTML tag.
+     It cannot tell a full stop inside quoted text or after an initial from the end of a sentence, so such a line is reworded.
      A full stop that ends an abbreviation is listed in `backend/tools/docscheck/config.go`.
    - A table row is at most 1,200 characters; a table whose cells hold paragraphs is a list.
      The check takes any line that starts with `|` for a table row, so rows are written with their leading pipe.
-   - Fenced blocks are exempt, and hold commands, output or a layout, never paragraphs.
+   - Fenced blocks are exempt, and hold commands, output, a layout or third-party text kept verbatim, never the docs' own paragraphs.
    - A doc over 60,000 bytes opens with a contents table: one linked row per section, with when to read it.
      [decisions.md](decisions.md) is exempt, because its headings are its contents.
    - A doc that outgrows one topic becomes a directory: one file per part and a `README.md` that is its contents.
@@ -124,7 +125,7 @@ The numbers are stable: a gate message and a review cite "rule 6".
     What is designed and not built carries `[planned]`, on the heading when the whole section is planned, on the row or the sentence otherwise; `[proposed]` marks a shape that awaits the owner's decision.
     The pull request that builds it removes the marker and corrects the text to what was built.
     A doc carries no progress: no "in part", no "what remains", no owner, no delivery date.
-14. **No history, no tickets** (*checked*: in every UTF-8 file git tracks or would add, outside `docs/archive/`, no id of the form `GOMONO-<n>`, the prefix reserved for a second tracker, and no link or `owner/repo#n` reference to an issue or pull request of this repository; in markdown prose also no bare `#n`; not checked: history in prose).
+14. **No history, no tickets** (*checked*: in every UTF-8 file git tracks or would add, outside `docs/archive/`, no id of the form `GOMONO-<n>`, the tracker prefix set in `backend/tools/docscheck/config.go`, and no link or `owner/repo#n` reference to an issue or pull request of this repository; in markdown prose also no bare `#n`; not checked: history in prose).
     A doc says what is true now; git says what changed, when and why.
     No changelog prose, no account of a former state, no ticket id: not a `GOMONO-<n>` id, not a reference to an issue or a pull request of this repository.
     A ticket id belongs in the branch name, the commit subject and the pull request.
