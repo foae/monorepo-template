@@ -9,7 +9,7 @@ import (
 )
 
 func main() {
-	ok, err := run(os.Stdout)
+	ok, err := run(".", os.Stdout)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "docscheck:", err)
 		os.Exit(1)
@@ -19,8 +19,10 @@ func main() {
 	}
 }
 
-func run(w io.Writer) (bool, error) {
-	out, err := exec.Command("git", "rev-parse", "--show-toplevel").Output()
+func run(dir string, w io.Writer) (bool, error) {
+	top := exec.Command("git", "rev-parse", "--show-toplevel")
+	top.Dir = dir
+	out, err := top.Output()
 	if err != nil {
 		return false, fmt.Errorf("find repository root: %w", err)
 	}

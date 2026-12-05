@@ -13,11 +13,16 @@ import (
 )
 
 var (
-	trackerID  = regexp.MustCompile(`(?i)` + regexp.QuoteMeta(trackerPrefix) + `-[0-9]+`)
-	repoRef    = regexp.MustCompile(`(?i)github\.com/` + regexp.QuoteMeta(repository) + `/(?:issues|pull)/[0-9]+`)
-	repoShort  = regexp.MustCompile(`(?i)` + regexp.QuoteMeta(repository) + `#[0-9]+`)
-	hashRef    = regexp.MustCompile(`(?:^|[\s(\[])(#[0-9]+)\b`)
-	inlineDest = regexp.MustCompile(`\]\([^)]*\)`)
+	trackerID     = regexp.MustCompile(`(?i)` + regexp.QuoteMeta(trackerPrefix) + `-[0-9]+`)
+	repoRef       = regexp.MustCompile(`(?i)github\.com/` + regexp.QuoteMeta(repository) + `/(?:issues|pull)/[0-9]+`)
+	repoShort     = regexp.MustCompile(`(?i)` + regexp.QuoteMeta(repository) + `#[0-9]+`)
+	sentenceEnd   = regexp.MustCompile("[.?!][)\"'*_\\]]*$")
+	sentenceStart = regexp.MustCompile("^[A-Z`\\[(\"'*_]")
+	listMarker    = regexp.MustCompile(`^(?:[-*+]|\d+[.)])\s+`)
+	bareURL       = regexp.MustCompile(`<?https?://[^\s>]*[^\s>.,;:!?]>?`)
+	referenceLink = regexp.MustCompile(`\[[^\]]*\]\[[^\]]*\]`)
+	hashRef       = regexp.MustCompile(`(?:^|[\s(\[])(#[0-9]+)\b`)
+	inlineDest    = regexp.MustCompile(`\]\([^)]*\)`)
 
 	identDefinition = regexp.MustCompile(`^\s*[-*+] (?:\*\*)?(` + identPrefix + `-\d+[a-z]?):`)
 	identRetirement = regexp.MustCompile(`\b(` + identPrefix + `-\d+[a-z]?)(?:\*\*)? is retired\b`)
@@ -106,11 +111,74 @@ func (c *checker) checkShape() {
 			if n > lineCap {
 				c.add(f, i+1, fmt.Sprintf("a line of %d characters; the cap is %d: one sentence per line, a longer sentence broken after a clause %s", n, lineCap, rule("6")))
 			}
+			if holdsTwoSentences(line) {
+				c.add(f, i+1, "a line that holds more than one sentence: start each sentence on its own line; if the full stop ends an abbreviation, add it to abbreviations in "+configRef+" "+rule("6"))
+			}
 		}
 		if d.size > contentsFrom && !contentsExempt[f] && !contents {
 			c.add(f, 0, fmt.Sprintf("over %d bytes with no contents table before its first '## ' heading: one linked row per section, with when to read it %s", contentsFrom, rule("6")))
 		}
 	}
+}
+
+func holdsTwoSentences(line string) bool {
+	text := strings.TrimLeftFunc(line, unicode.IsSpace)
+	text = strings.TrimLeft(text, "> ")
+	if text == "" || text[0] == '#' || text[0] == '<' {
+		return false
+	}
+	text = listMarker.ReplaceAllString(text, "")
+	text = inlineLink.ReplaceAllString(maskCodeSpans(text), "[]")
+	text = referenceLink.ReplaceAllString(text, "[]")
+	text = bareURL.ReplaceAllString(text, "[]")
+	depth := 0
+	for i, r := range text {
+		switch r {
+		case '(':
+			depth++
+		case ')':
+			depth = max(0, depth-1)
+		case ' ':
+			if depth == 0 && sentenceEnd.MatchString(text[:i]) && sentenceStart.MatchString(strings.TrimLeft(text[i+1:], " ")) && !endsWithAbbreviation(text[:i]) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func maskCodeSpans(line string) string {
+	var b strings.Builder
+	for i := 0; i < len(line); {
+		if line[i] != '`' {
+			b.WriteByte(line[i])
+			i++
+			continue
+		}
+		n := backtickRun(line, i)
+		end := closingRun(line, i+n, n)
+		if end < 0 {
+			b.WriteString(line[i : i+n])
+			i += n
+			continue
+		}
+		b.WriteString("``")
+		i = end
+	}
+	return b.String()
+}
+
+func endsWithAbbreviation(before string) bool {
+	lower := strings.ToLower(strings.TrimRight(before, `)"'*_]`))
+	for _, a := range abbreviations {
+		if rest, ok := strings.CutSuffix(lower, a); ok {
+			r, _ := utf8.DecodeLastRuneInString(rest)
+			if rest == "" || !unicode.IsLetter(r) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 type identifiers struct {
