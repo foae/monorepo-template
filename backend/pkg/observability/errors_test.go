@@ -72,6 +72,8 @@ func TestPanicStackOmitsArguments(t *testing.T) {
 	}
 }
 
+// docs/implementation-rules.md#tests
+//
 //go:noinline
 func stackWithSecret(secret string) string {
 	stack := PanicStack()

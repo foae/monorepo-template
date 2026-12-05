@@ -14,8 +14,8 @@ import (
 	"go.opentelemetry.io/otel"
 )
 
+// docs/implementation-rules.md#tests
 func TestExporterInternalDiagnosticsAreSecretSafeJSON(t *testing.T) {
-	// OTel, slog, log and environment state are process-global.
 	preserveGlobals(t)
 	var logs, plaintext bytes.Buffer
 	previous := slog.Default()

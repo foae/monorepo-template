@@ -22,7 +22,7 @@ This file is the only agent instruction file in the repository.
 ## Commands
 
 ```bash
-just check                 # the gate, every step: fmt vet tidy build test sqlc docs
+just check                 # the gate, every step: fmt vet tidy build test sqlc docs comments
 just check docs            # one or more named steps; this is what a docs-only change needs
 just sqlc-generate         # in backend/services/<name>/, after editing q.sql or a migration; commit the result
 ```
@@ -35,12 +35,14 @@ CI runs the same recipe and a Docker build of the example; it does not block a m
 - **The gate:** each failed step prints its output and a `hint:` line; apply the hint, then re-run that step by name.
 - **CI:** `gh run list --branch <branch>`, then `gh run view <id> --log-failed`.
 - **The gate reads correct content as a violation:** the gate is wrong.
-  Fix the check in `backend/tools/docscheck` and add the case to its tests; never change correct content to pass.
+  Fix the check in `backend/tools/docscheck` or `backend/tools/commentcheck` and add the case to its tests; never change correct content or cut code to pass.
 
 ## Rules
 
 - **Docs are written for agents first, and layered.**
   The rules are "Writing docs" in [docs/README.md](docs/README.md#writing-docs); `just check docs` enforces the ones marked *checked*.
+- **No prose comments in Go code.**
+  Only tool directives, license headers and doc pointers; a reason the code does not show goes in [docs/implementation-rules.md](docs/implementation-rules.md) and the code cites its heading (rule 18).
 - **Fix docs in place.**
   If a doc or this file was wrong, stale or missing something you needed, fix it in the same pull request.
 - **The template in the repository, the work in the tracker.**

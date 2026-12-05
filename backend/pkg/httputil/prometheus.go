@@ -44,8 +44,6 @@ var (
 	)
 )
 
-// ReqMonitor returns Chi middleware that tracks request count, in-flight,
-// bytes in-flight, and response time histograms via Prometheus.
 func ReqMonitor(serviceName string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

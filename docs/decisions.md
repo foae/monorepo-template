@@ -8,6 +8,26 @@ Status: current
 An entry is written in the same pull request as the choice it records, is dated, and names no ticket.
 A list of rules is not a decision: it belongs in the doc of its kind.
 
+## 2026-12-05: Go code carries no prose comments, only directives, license headers and verified doc pointers
+
+- **What:** every comment in a hand-written Go file is a tool directive, part of a license header, or a line that holds only doc pointers (`INV-n`, `docs/<path>.md#<anchor>`).
+  `just check comments` runs `backend/tools/commentcheck`, built on `go/parser`; the `docs` step verifies that each pointer resolves.
+  Reasons the code keeps live in [implementation-rules.md](implementation-rules.md), grouped per package, and declarations cite their group.
+- **Why:** a comment is a second home for a fact, and nothing checks it.
+  Of 93 prose comment lines, 49 documented exported identifiers and many of those restated the name; the 28 inside function bodies gave reasons that were scattered across the files and could not be read before changing a package.
+  A pointer cannot go stale silently, because the gate fails when its heading is renamed or removed.
+- **Rejected:**
+  - *Keeping doc comments on exported identifiers.*
+    It is the Go idiom and what `go doc` reads, but this module's packages are consumed by copying the template, not through a published API reference, and the exported comments were the ones that repeated the code.
+  - *Keeping comments and only verifying pointers.*
+    Reasons would keep two kinds of home.
+  - *Scanning SQL, the justfiles, YAML and the Dockerfile as well.*
+    None has a parser in the standard library, and a hand-written scanner that misreads code is how a comment gate causes a defect; those comments are few and several are read by a tool.
+- **Accepted:** a reason is one hop from the code instead of in view.
+  `go doc` prints a declaration's pointer line where a description used to be.
+  A linter that demands doc comments on exported identifiers cannot be switched on beside this rule.
+  The sweep was proven to change no code: each file compared before and after with comments stripped by `go/parser`.
+
 ## 2026-12-05: The docs are written for agents first, and a gate in `just check` keeps them that way
 
 - **What:** every markdown file follows the numbered rules in [README.md](README.md#writing-docs): layered from `AGENTS.md` through the index to one-topic docs, one sentence per line with a 400-character cap, a uniform opening with a Status line, one home per fact, the present state only.

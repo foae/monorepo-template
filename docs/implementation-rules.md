@@ -44,15 +44,6 @@ A rule that a caller or an operator can observe is a contract and belongs in [pa
 - **The OpenTelemetry log sink and error handler are installed before the exporter is built, and discard the SDK's messages and attributes.**
   Exporter options can log endpoints, headers and certificate paths while they are constructed.
 
-### Tests of shared packages
-
-- **Tests that change environment variables, OpenTelemetry globals or the default logger do not call `t.Parallel()`.**
-  That state is process-global.
-- **Connection cancellation is tested against a stalled TCP listener.**
-  It needs neither a mocked driver nor a PostgreSQL server, and it exercises the real dial path.
-- **A helper that must appear in a stack trace is marked `//go:noinline`.**
-  An inlined frame would make the assertion on its name fail.
-
 ## The example service
 
 ### cmd: startup
@@ -101,3 +92,12 @@ A rule that a caller or an operator can observe is a contract and belongs in [pa
   A lock timeout inside the library can leave its lock goroutine running.
 - **The migration source is closed by hand only until the migrator exists.**
   Afterwards the migrator's `Close` owns it, and a second close is an error.
+
+## Tests
+
+- **Tests that change environment variables, OpenTelemetry globals or the default logger do not call `t.Parallel()`.**
+  That state is process-global.
+- **Connection cancellation is tested against a stalled TCP listener.**
+  It needs neither a mocked driver nor a PostgreSQL server, and it exercises the real dial path.
+- **A helper that must appear in a stack trace is marked `//go:noinline`.**
+  The assertion on its frame then does not depend on the compiler's inlining decisions.

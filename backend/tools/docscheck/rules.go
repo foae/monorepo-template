@@ -184,7 +184,10 @@ func (c *checker) checkPointers(ids identifiers) {
 		}
 		for _, group := range file.Comments {
 			for _, comment := range group.List {
-				start := fset.Position(comment.Slash).Line
+				if strings.HasPrefix(comment.Text, "//go:") {
+					continue
+				}
+				start := fset.PositionFor(comment.Slash, false).Line
 				body := commentBody(comment.Text)
 				for _, re := range []*regexp.Regexp{identCitation, docPointer} {
 					for _, loc := range re.FindAllStringIndex(body, -1) {

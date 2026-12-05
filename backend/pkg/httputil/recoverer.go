@@ -12,9 +12,7 @@ import (
 	"monorepo-template/backend/pkg/observability"
 )
 
-// Recoverer contains handler panics without exposing panic values. Install it
-// inside request logging and ReqMonitor so those middleware observe recovered 500s.
-// http.ErrAbortHandler retains net/http's connection-abort behavior.
+// docs/implementation-rules.md#httputil-panic-recovery
 func Recoverer(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ww := chimw.NewWrapResponseWriter(w, r.ProtoMajor)
@@ -25,7 +23,6 @@ func Recoverer(next http.Handler) http.Handler {
 				if value == http.ErrAbortHandler {
 					panic(value)
 				}
-				// Log code locations only, never panic values or argument dumps.
 				committed := ww.Status() != 0 || hijacked != nil
 				status := ww.Status()
 				if !committed {
@@ -38,7 +35,6 @@ func Recoverer(next http.Handler) http.Handler {
 					}
 					panic(http.ErrAbortHandler)
 				}
-				// Do not retain response metadata prepared for an aborted success.
 				for name := range ww.Header() {
 					delete(ww.Header(), name)
 				}
@@ -51,8 +47,7 @@ func Recoverer(next http.Handler) http.Handler {
 	})
 }
 
-// Track successful hijacks as committed without advertising unsupported optional
-// interfaces. Chi preserves the usual HTTP/1 and HTTP/2 writer capabilities.
+// docs/implementation-rules.md#httputil-panic-recovery
 func recoveryWriter(w chimw.WrapResponseWriter, hijacked *net.Conn) http.ResponseWriter {
 	h, ok := w.(http.Hijacker)
 	if !ok {

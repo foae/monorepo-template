@@ -7,8 +7,7 @@ import (
 	"github.com/go-logr/logr"
 )
 
-// otelLogSink deliberately discards SDK messages, names and attributes: exporter
-// configuration diagnostics can include endpoints, headers and certificate paths.
+// docs/implementation-rules.md#observability-diagnostics-without-payloads
 type otelLogSink struct {
 	logger *slog.Logger
 }

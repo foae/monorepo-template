@@ -27,6 +27,18 @@ Status: current
 
 ---
 
+## Comments
+
+Go code carries no prose comments: only tool directives, license headers and doc pointers, as rule 18 in the [docs index](README.md#writing-docs) states.
+Names, types and tests say what the code does; a reason it does not show goes in [implementation rules](implementation-rules.md), cited from the declaration that depends on it:
+
+```go
+// docs/implementation-rules.md#httputil-panic-recovery
+func Recoverer(next http.Handler) http.Handler {
+```
+
+---
+
 ## Import Grouping
 
 Three groups separated by blank lines: stdlib, third-party, internal.

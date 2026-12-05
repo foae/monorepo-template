@@ -26,7 +26,6 @@ import (
 
 const tracingShutdownTimeout = 5 * time.Second
 
-// OTelConfig holds configuration for OpenTelemetry tracing setup.
 type OTelConfig struct {
 	Env            string
 	ServiceName    string
@@ -37,10 +36,7 @@ type OTelConfig struct {
 	Insecure       bool
 }
 
-// SetupTracing installs tracing only when Endpoint is a host:port address.
-// Empty Endpoint leaves the global provider and propagator unchanged.
-// The returned function flushes and shuts down the provider within five seconds,
-// or the caller's earlier deadline. The provider owns the exporter lifecycle.
+// docs/implementation-rules.md#observability-diagnostics-without-payloads
 func SetupTracing(ctx context.Context, cfg OTelConfig) (func(context.Context) error, error) {
 	noop := func(context.Context) error { return nil }
 	if cfg.Endpoint == "" {
@@ -55,7 +51,6 @@ func SetupTracing(ctx context.Context, cfg OTelConfig) (func(context.Context) er
 		return noop, errors.New("tracing: endpoint must be a host:port address")
 	}
 
-	// Install before construction: exporter options can log sensitive config.
 	otel.SetLogger(logr.New(otelLogSink{logger: slog.Default()}))
 	otel.SetErrorHandler(otel.ErrorHandlerFunc(func(err error) {
 		slog.Error("tracing: asynchronous operation failed", "operation", "otel_async", "error_kind", ErrorKind(err))

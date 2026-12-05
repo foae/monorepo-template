@@ -23,13 +23,13 @@ import (
 //go:embed migrations/*.sql
 var migrationFiles embed.FS
 
-// Client provides database access for the service.
 type Client struct {
 	cl  *sharedpg.Client
 	sql *sqlc.Queries
 	pgx *pgxpool.Pool
 }
 
+// docs/implementation-rules.md#storage-migration-cancellation
 func runMigrations(ctx context.Context, cfgURL string) (err error) {
 	defer func() {
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -44,7 +44,7 @@ func runMigrations(ctx context.Context, cfgURL string) (err error) {
 	var m *migrate.Migrate
 	defer func() {
 		if m != nil {
-			return // m.Close owns the initialized source.
+			return
 		}
 		if err := d.Close(); err != nil {
 			slog.WarnContext(ctx, "pg: migration source cleanup failed")
@@ -88,9 +88,6 @@ func runMigrations(ctx context.Context, cfgURL string) (err error) {
 		return fmt.Errorf("pg: unable to access migration connection: %w", err)
 	}
 
-	// The migration driver uses Background for locks and metadata queries.
-	// Cancel server-side work too: socket closure alone can leave a backend
-	// waiting on a lock until PostgreSQL next checks the client connection.
 	interrupt := func() {
 		cancelCtx, cancel := context.WithTimeout(context.Background(), time.Second)
 		defer cancel()
@@ -108,7 +105,6 @@ func runMigrations(ctx context.Context, cfgURL string) (err error) {
 		if !stopCancel() {
 			<-canceled
 		} else if err != nil {
-			// A library lock timeout can leave its Lock goroutine active.
 			interrupt()
 		}
 	}()
@@ -129,7 +125,6 @@ func runMigrations(ctx context.Context, cfgURL string) (err error) {
 	return nil
 }
 
-// New creates a new database client with optional migration execution.
 func New(ctx context.Context, cfgURL string, minConns int, maxConns int, shouldRunMigrations bool) (*Client, error) {
 	p, err := sharedpg.New(ctx, cfgURL, minConns, maxConns)
 	if err != nil {
@@ -175,7 +170,6 @@ func (c *Client) Close() {
 	c.cl.Close()
 }
 
-// SqlcWrapper wraps pgxpool.Pool to implement sqlc's DBTX interface.
 type SqlcWrapper struct {
 	pgx *pgxpool.Pool
 }

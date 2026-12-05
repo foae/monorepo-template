@@ -58,7 +58,7 @@ func startCollector(t *testing.T, collectorServer *traceCollector) string {
 	return listener.Addr().String()
 }
 
-// These tests change OTel globals and deliberately do not run in parallel.
+// docs/implementation-rules.md#tests
 func preserveGlobals(t *testing.T) {
 	t.Helper()
 	provider, propagator, handler := otel.GetTracerProvider(), otel.GetTextMapPropagator(), otel.GetErrorHandler()

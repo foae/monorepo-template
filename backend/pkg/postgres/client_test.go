@@ -49,10 +49,9 @@ func TestNewCanceledContext(t *testing.T) {
 	}
 }
 
+// docs/implementation-rules.md#tests
 func TestNewCancelsPendingConnect(t *testing.T) {
 	t.Parallel()
-	// A stalled transport tests connection cancellation without mocking SQL or
-	// depending on the availability of a PostgreSQL server.
 	listener, err := net.ListenTCP("tcp", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
 	if err != nil {
 		t.Fatal(err)

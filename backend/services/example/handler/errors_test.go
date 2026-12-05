@@ -60,6 +60,7 @@ func TestWriteItemErrorDoesNotLeakDetails(t *testing.T) {
 	}
 }
 
+// docs/implementation-rules.md#handler-errors
 func TestCreateItemRejectsUnsafeBodies(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -76,7 +77,6 @@ func TestCreateItemRejectsUnsafeBodies(t *testing.T) {
 			t.Parallel()
 			r := httptest.NewRequest("POST", "/api/v1/items", strings.NewReader(tc.body))
 			r.Header.Set("X-Owner-Id", "owner")
-			// A nil service ensures invalid input never reaches the core boundary.
 			h := New(nil, "test")
 			w := httptest.NewRecorder()
 			h.HandleCreateItem().ServeHTTP(w, r)
