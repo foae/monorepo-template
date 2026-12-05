@@ -24,7 +24,7 @@ A list of rules is not a decision: it belongs in the doc of its kind.
   - *Scanning SQL, the justfiles, YAML and the Dockerfile as well.*
     None has a parser in the standard library, and a hand-written scanner that misreads code is how a comment gate causes a defect; those comments are few and several are read by a tool.
 - **Accepted:** a reason is one hop from the code instead of in view.
-  `go doc` prints signatures without descriptions.
+  `go doc` prints a declaration's pointer line where a description used to be.
   A linter that demands doc comments on exported identifiers cannot be switched on beside this rule.
   The sweep was proven to change no code: each file compared before and after with comments stripped by `go/parser`.
 

@@ -55,6 +55,7 @@ Keep it, tune it or remove it when you adopt the template; the reasons for its s
 - **Remove:** delete the `docs` step from the `check` recipe in the root `justfile`, the directory `backend/tools/docscheck`, and the "Writing docs" rules that only the gate enforced.
 - **The comment rule is separate:** `just check comments` runs `backend/tools/commentcheck`, which allows only directives, license headers and doc pointers in Go code (rule 18).
   To allow prose comments again, delete the `comments` step, that directory and rule 18; the doc pointers already in the code stay verified by the `docs` step.
+  The pointer forms it accepts are written in `backend/tools/commentcheck/main.go`; change them together with the identifier prefix in `config.go`.
 
 ## Dependencies
 

@@ -100,4 +100,4 @@ A rule that a caller or an operator can observe is a contract and belongs in [pa
 - **Connection cancellation is tested against a stalled TCP listener.**
   It needs neither a mocked driver nor a PostgreSQL server, and it exercises the real dial path.
 - **A helper that must appear in a stack trace is marked `//go:noinline`.**
-  An inlined frame would make the assertion on its name fail.
+  The assertion on its frame then does not depend on the compiler's inlining decisions.

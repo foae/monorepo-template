@@ -63,7 +63,7 @@ They require no skill plugin or harness-specific tooling.
 ## Writing docs
 
 These rules are binding for every markdown file in the repository; `AGENTS.md` points here.
-`just check docs` enforces the ones marked *checked*; the others are the author's and the reviewer's part.
+`just check docs comments` enforces the ones marked *checked*; the others are the author's and the reviewer's part.
 The numbers are stable: a gate message and a review cite "rule 6".
 
 **Found and read**
@@ -142,8 +142,11 @@ The numbers are stable: a gate message and a review cite "rule 6".
 
 **In code**
 
-18. **No prose comments in Go code** (*checked* by `just check comments`, in every hand-written Go file: each comment is a tool directive starting `//go:` or `//nolint`, part of a license header above the package clause, or a line comment holding only doc pointers).
-    A doc pointer is `INV-n` or `docs/<path>.md#<anchor>`, several separated by commas; rule 7 verifies that it resolves.
+18. **No prose comments in Go code** (*checked* by `just check comments`, in every Go file without the standard `Code generated … DO NOT EDIT.` header: each comment is a tool directive, the file's license header, a cgo preamble, or a line comment holding only doc pointers; not checked: the arguments of a `//go:` directive and the text of a license header after its first line).
+    A tool directive is `//go:<name>` with its arguments, `//nolint` with an optional `:<linters>` and nothing after it, `//line`, `//export` or `// +build`.
+    A license header is the first comment of the file, above the package clause, starting with `Copyright` or `SPDX-License-Identifier:`.
+    A doc pointer is `INV-n` or `docs/<path>.md`, with `#<anchor>` to cite a heading, several separated by commas; rule 7 verifies that it resolves.
+    An empty `//` line is allowed only directly above a directive, where gofmt puts it.
     A reason the code must keep and does not show is written in [implementation-rules.md](implementation-rules.md), and the declaration that depends on it cites the heading.
     What a name, a type or a test already says is not written again.
     Generated files are exempt; comments in other languages (SQL, the justfiles, YAML, the Dockerfile) are the author's part.

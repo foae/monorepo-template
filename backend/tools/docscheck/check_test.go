@@ -590,3 +590,14 @@ func TestSummary(t *testing.T) {
 		}
 	})
 }
+
+func TestDirectiveArgumentIsNotAPointer(t *testing.T) {
+	t.Parallel()
+	problems, st := runTree(t, map[string]string{
+		"docs/README.md": doc("Index"),
+		"pkg/a.go":       "package a\n\nimport \"embed\"\n\n//go:embed docs/help.md\nvar help embed.FS\n",
+	})
+	if len(problems) != 0 || st.pointers != 0 {
+		t.Fatalf("problems = %q, pointers = %d", problems, st.pointers)
+	}
+}

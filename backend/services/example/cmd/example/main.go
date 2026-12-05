@@ -127,7 +127,7 @@ func loadConfig() (config, error) {
 	return cfg, nil
 }
 
-// docs/implementation-rules.md#cmd-startup
+// docs/implementation-rules.md#cmd-startup, docs/implementation-rules.md#cmd-shutdown
 func run(ctx context.Context) (result error) {
 	cfg, err := loadConfig()
 	if err != nil {

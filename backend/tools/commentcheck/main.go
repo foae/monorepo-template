@@ -1,11 +1,13 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,16 +17,16 @@ import (
 )
 
 const (
-	pointerAtom = `(?:INV-\d+[a-z]?|docs/[A-Za-z0-9_./-]+\.md(?:#[A-Za-z0-9_-]+)?)`
+	pointerAtom = `(?:INV-\d+[a-z]?|docs/[A-Za-z0-9_./-]+\.md(?:#[^\s,;).]+)?)`
 	fix         = "a prose comment: only tool directives, license headers and doc pointers are allowed; " +
 		"put a reason the code does not show in docs/implementation-rules.md and cite its heading " +
 		"(// docs/implementation-rules.md#<anchor>), otherwise delete the comment (docs/README.md, Writing docs, rule 18)"
 )
 
 var (
-	directivePrefixes = []string{"//go:", "//nolint"}
-	pointerComment    = regexp.MustCompile(`^//[ \t]*` + pointerAtom + `(?:[ \t]*,[ \t]*` + pointerAtom + `)*[ \t]*$`)
-	licenseLine       = regexp.MustCompile(`Copyright|SPDX-License-Identifier`)
+	directive      = regexp.MustCompile(`^(?://go:[a-z][a-z0-9_]*(?: .*)?|//nolint(?::[A-Za-z0-9_,-]+)?|//line .+|//export [A-Za-z_][A-Za-z0-9_]*|// \+build .+)$`)
+	pointerComment = regexp.MustCompile(`^//[ \t]*` + pointerAtom + `(?:[ \t]*,[ \t]*` + pointerAtom + `)*[ \t]*$`)
+	licenseStart   = regexp.MustCompile(`^(?://|/\*)\s*(?:Copyright |SPDX-License-Identifier: )`)
 )
 
 type counts struct {
@@ -86,7 +88,15 @@ func check(root string, files []string) ([]string, counts) {
 		}
 		full := filepath.Join(root, filepath.FromSlash(f))
 		info, err := os.Lstat(full)
-		if err != nil || !info.Mode().IsRegular() {
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("%s: cannot be read: %v", f, err))
+			continue
+		}
+		if !info.Mode().IsRegular() {
+			problems = append(problems, fmt.Sprintf("%s: not a regular file, so its comments cannot be checked: make it a regular Go file (docs/README.md, Writing docs, rule 18)", f))
 			continue
 		}
 		src, err := os.ReadFile(full)
@@ -104,18 +114,27 @@ func check(root string, files []string) ([]string, counts) {
 			continue
 		}
 		n.files++
-		for _, group := range file.Comments {
-			if group.End() < file.Package && licenseLine.MatchString(group.Text()) {
+		preambles := cgoPreambles(file)
+		for i, group := range file.Comments {
+			if i == 0 && group.End() < file.Package && licenseStart.MatchString(group.List[0].Text) {
 				continue
 			}
-			for _, c := range group.List {
-				switch classify(c.Text) {
+			if preambles[group] {
+				n.directives++
+				continue
+			}
+			for j, c := range group.List {
+				kind := classify(c.Text)
+				if kind == "separator" && j+1 < len(group.List) && classify(group.List[j+1].Text) == "directive" {
+					continue
+				}
+				switch kind {
 				case "pointer":
-					n.pointers++
+					n.pointers += strings.Count(c.Text, ",") + 1
 				case "directive":
 					n.directives++
-				case "prose":
-					problems = append(problems, fmt.Sprintf("%s:%d: %s", f, fset.Position(c.Slash).Line, fix))
+				default:
+					problems = append(problems, fmt.Sprintf("%s:%d: %s", f, fset.PositionFor(c.Slash, false).Line, fix))
 				}
 			}
 		}
@@ -123,14 +142,35 @@ func check(root string, files []string) ([]string, counts) {
 	return problems, n
 }
 
+func cgoPreambles(file *ast.File) map[*ast.CommentGroup]bool {
+	out := map[*ast.CommentGroup]bool{}
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.IMPORT {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			imp := spec.(*ast.ImportSpec)
+			if imp.Path.Value != `"C"` {
+				continue
+			}
+			if imp.Doc != nil {
+				out[imp.Doc] = true
+			}
+			if gen.Doc != nil && len(gen.Specs) == 1 {
+				out[gen.Doc] = true
+			}
+		}
+	}
+	return out
+}
+
 func classify(text string) string {
 	if text == "//" {
 		return "separator"
 	}
-	for _, p := range directivePrefixes {
-		if strings.HasPrefix(text, p) {
-			return "directive"
-		}
+	if directive.MatchString(text) {
+		return "directive"
 	}
 	if pointerComment.MatchString(text) {
 		return "pointer"

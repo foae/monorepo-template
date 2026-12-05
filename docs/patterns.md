@@ -96,7 +96,7 @@ On SIGINT/SIGTERM:
 2. Wait `HTTP_DRAIN_DELAY` for endpoint deregistration; HTTP requests remain accepted during this interval.
 3. Drain HTTP and join the worker within the **same** `GRACEFUL_SHUTDOWN_TIMEOUT` budget, including the drain delay.
 4. Only after both finish, close the database pool.
-   Flush and shut down tracing with an additional maximum of five seconds.
+   Flush and shut down tracing with an additional maximum of five seconds, or the caller's earlier deadline.
 
 A deadline failure cancels request contexts, closes HTTP connections, leaves dependencies alive for unfinished work until process exit, and exits 1.
 Set the orchestrator's termination grace above the application budget plus the tracing flush budget.
