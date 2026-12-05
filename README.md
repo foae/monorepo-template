@@ -12,6 +12,7 @@ The example service ships with a chi HTTP API, PostgreSQL via pgx and sqlc, embe
    Source links in [patterns](docs/patterns.md) are the implementation authority.
 3. To adopt the repository, follow [using the template](docs/using-the-template.md); to add a service, follow [adding a service](docs/adding-a-service.md).
 4. Verify with `just check` and a real service/container smoke run before publishing via [releasing](docs/releasing.md).
+5. Agents start at [AGENTS.md](AGENTS.md); the [docs index](docs/README.md) says when to read each doc and how docs here are written.
 
 The example trusts `X-Owner-Id` from an authentication proxy; it is **not a public authentication system**.
 Prevent direct access, replace untrusted identity headers, and keep metrics private before deployment.
@@ -21,7 +22,7 @@ Prevent direct access, replace untrusted identity headers, and keep metrics priv
 ```bash
 git clone https://github.com/foae/monorepo-template.git
 cd monorepo-template
-just check                                   # gofmt, vet, tidy, build, race tests, sqlc vet/diff
+just check                                   # the repository gate; its steps are in the justfile
 
 docker run --rm -d --name example-pg -e POSTGRES_PASSWORD=postgres \
   -e POSTGRES_DB=example -p 127.0.0.1:5432:5432 postgres:18.6-trixie
@@ -36,7 +37,7 @@ curl -s -X POST localhost:8080/api/v1/items -H 'X-Owner-Id: alice' \
   -H 'Content-Type: application/json' -d '{"name":"first"}'
 ```
 
-Requires Go 1.27.3, [just](https://github.com/casey/just) 1.59.0, [sqlc](https://sqlc.dev/) 1.31.1, and PostgreSQL.
+Requires Go, [just](https://github.com/casey/just), [sqlc](https://sqlc.dev/) and PostgreSQL, at the versions in the [prerequisites](docs/getting-started.md#prerequisites).
 Full setup, API examples, and configuration reference: [docs/getting-started.md](docs/getting-started.md).
 
 ## Layout
@@ -46,7 +47,7 @@ backend/            Go module: pkg/ (shared packages) and services/<name>/ (cmd,
 docs/               Guides and reference (index below)
 infra/              Per-component infrastructure configs
 justfile            Repo-level recipes: check, version, release
-.github/workflows/  CI: Go/SQL checks above, plus Docker build
+.github/workflows/  CI: the check recipe, plus Docker build
 ```
 
 ## Documentation

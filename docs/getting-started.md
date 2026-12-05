@@ -26,7 +26,7 @@ cd monorepo-template
 just check
 ```
 
-Expected: formatting, vet, dependency tidiness, build, race tests and SQL generation checks pass.
+Expected: every step passes and the last line is `check: all 7 steps passed`.
 Run direct `go` commands from `backend/`, the module root.
 
 ## 2. Start a disposable database

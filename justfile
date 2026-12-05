@@ -5,24 +5,73 @@
 default:
     @just --list
 
-# Run CI's Go/SQL gate (format, vet, tidy, build, test, sqlc vet/diff).
-check:
+# Run the gate, or only the named steps: fmt vet tidy build test sqlc docs.
+[positional-arguments]
+check *steps:
     #!/usr/bin/env bash
-    set -euo pipefail
-    cd backend
-    unformatted=$(gofmt -l .)
-    if [[ -n "$unformatted" ]]; then echo "unformatted files:"; echo "$unformatted"; exit 1; fi
-    go vet ./...
-    before=$(cat go.mod go.sum | sha256sum)
-    go mod tidy
-    if [[ "$before" != "$(cat go.mod go.sum | sha256sum)" ]]; then echo "go mod tidy changed go.mod/go.sum; review and commit the result"; exit 1; fi
-    go build ./...
-    go test -race ./...
-    while IFS= read -r -d '' config; do
-        sqlc vet -f "$config"
-        sqlc diff -f "$config"
-    done < <(find services -name sqlc.yaml -print0)
-    echo "all checks passed"
+    set -uo pipefail
+    all="fmt vet tidy build test sqlc docs"
+    run="$*"
+    [[ $# -gt 0 ]] || run="$all"
+    for s in $run; do
+        case " $all " in *" $s "*) ;; *) echo "unknown step '$s'; steps: $all"; exit 2 ;; esac
+    done
+    [[ -n "${run// /}" ]] || { echo "no step named; steps: $all"; exit 2; }
+    step_fmt() {
+        local unformatted
+        unformatted=$(cd backend && gofmt -l .) || return 1
+        [[ -z "$unformatted" ]] || { echo "unformatted files:"; echo "$unformatted"; return 1; }
+    }
+    step_vet() { (cd backend && go vet ./...); }
+    step_tidy() {
+        local before after
+        before=$(cat backend/go.mod backend/go.sum | sha256sum) || return 1
+        (cd backend && go mod tidy) || return 1
+        after=$(cat backend/go.mod backend/go.sum | sha256sum) || return 1
+        [[ "$before" == "$after" ]] || { echo "go mod tidy changed go.mod/go.sum"; return 1; }
+    }
+    step_build() { (cd backend && go build ./...); }
+    step_test() { (cd backend && go test -race ./...); }
+    step_sqlc() {
+        local configs config rc=0
+        configs=$(find backend/services -name sqlc.yaml) || return 1
+        [[ -n "$configs" ]] || { echo "no sqlc.yaml under backend/services"; return 1; }
+        while IFS= read -r config; do
+            sqlc vet -f "$config" && sqlc diff -f "$config" || rc=1
+        done <<< "$configs"
+        return $rc
+    }
+    step_docs() { (cd backend && go run ./tools/docscheck); }
+    hint_for() {
+        case "$1" in
+            fmt) echo "run 'just fmt-all' in backend/" ;;
+            vet) echo "fix what go vet reports" ;;
+            tidy) echo "review and commit the changed go.mod and go.sum" ;;
+            build) echo "fix the build errors" ;;
+            test) echo "rerun one test with 'go test -race -run <Name> ./<package>/' in backend/" ;;
+            sqlc) echo "a vet failure names the query to fix; a diff means generated code is stale or was edited: run 'just sqlc-generate' in the service and commit the result; with no SQL service left, remove this step from the recipe" ;;
+            docs) echo "each line names the file, the fix and the rule; the rules are 'Writing docs' in docs/README.md; if the content is correct, fix the check in backend/tools/docscheck and add the case to its tests" ;;
+        esac
+    }
+    total=0
+    failed=0
+    for s in $run; do
+        total=$((total + 1))
+        echo "== $s"
+        if "step_$s"; then
+            echo "PASS  $s"
+        else
+            echo "FAIL  $s"
+            echo "hint: $(hint_for "$s")"
+            failed=$((failed + 1))
+        fi
+    done
+    if [[ "$failed" -eq 0 ]]; then
+        echo "check: all $total steps passed"
+        exit 0
+    fi
+    echo "check: $failed of $total steps failed"
+    exit 1
 
 # Print the latest release tag (or "none").
 version:

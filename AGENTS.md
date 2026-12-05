@@ -1,39 +1,63 @@
 # Working in this repository
 
-## Layout
+A template for Go backend services: one Go module under `backend/` with shared packages and a fully wired example service, and the docs and checks every copy starts from.
+This file is the only agent instruction file in the repository.
 
-- `backend/` is the single Go module (`monorepo-template/backend`).
-  Shared packages live in `backend/pkg/`, services in `backend/services/<name>/`.
-- `docs/` holds the architecture, pattern reference, conventions and the guide for adding a service.
-  Read `docs/conventions.md` before changing Go code.
-- `infra/` holds per-component infrastructure configs.
+## Start here
 
-## Verification
+1. Read [docs/README.md](docs/README.md), the docs index, and go only as deep as the task needs.
+   Search before you open: no line of a doc is longer than 400 characters, so `rg -n '<term>' docs/` returns the sentences that matter, each with its line number.
+2. Before changing Go, read [docs/invariants.md](docs/invariants.md), [docs/conventions.md](docs/conventions.md), and the section of [docs/implementation-rules.md](docs/implementation-rules.md) for the package you change.
+3. Before writing or moving a doc, read "Writing docs" and "Where new docs go" in [docs/README.md](docs/README.md#writing-docs).
 
-Run `just check` from the repo root before committing.
-It runs exactly what CI runs: gofmt, go vet, go mod tidy (must be clean), go build, go test with the race detector, and `sqlc diff`.
+## Where each answer lives
 
-After editing `q.sql` or a migration, regenerate with `just sqlc-generate` from `backend/services/example/` (or the service in question) and commit the generated files.
+| Question | Where the answer is |
+|---|---|
+| What does the template do, how, and why? | The docs, from [docs/README.md](docs/README.md); the reason for a standing choice in [docs/decisions.md](docs/decisions.md) |
+| What is built, and what is planned? | The docs: what is built is in the present tense, what is designed and not built carries `[planned]` |
+| What to work on, and how far is it? | The tracker: the Plane project `GOMONO`, and this repository's GitHub issues and pull requests (`gh issue list`, `gh pr list`) |
+| When and why did this change? | `git log -S '<phrase>'`, `git blame -C -C --ignore-revs-file .git-blame-ignore-revs <file>`, and the pull request |
 
-## Versioning and releases
+## Commands
 
-The repository is versioned as a whole with SemVer tags (`vMAJOR.MINOR.PATCH`).
-There are no independently versioned components.
-Every change that lands on `main` and is meant to be consumed must be followed by a release:
+```bash
+just check                 # the gate, every step: fmt vet tidy build test sqlc docs
+just check docs            # one or more named steps; this is what a docs-only change needs
+just sqlc-generate         # in backend/services/<name>/, after editing q.sql or a migration; commit the result
+```
 
-1. Merge or push the change to `main` and wait for CI to pass.
-2. Pick the bump: `patch` for fixes and doc-only changes, `minor` for new patterns, packages or recipes that stay backward compatible, `major` for changes that require consumers of the template to restructure (layer model, module layout, justfile contract).
-3. Run `just release-next <patch|minor|major>` (or `just release vX.Y.Z`).
-   Full procedure: `docs/releasing.md`.
-4. Confirm with `gh release view <tag>`.
+Run `just check` from the repository root before committing, and report its final line verbatim when you say a change is done.
+CI runs the same recipe and a Docker build of the example; it does not block a merge, so read the CI run after every merge to its end.
 
-Never move or delete a published tag.
-If a release is wrong, publish a new patch version.
+## When something fails
 
-`just version` prints the latest tag and `just next-version <level>` previews the next one without releasing.
+- **The gate:** each failed step prints its output and a `hint:` line; apply the hint, then re-run that step by name.
+- **CI:** `gh run list --branch <branch>`, then `gh run view <id> --log-failed`.
+- **The gate reads correct content as a violation:** the gate is wrong.
+  Fix the check in `backend/tools/docscheck` and add the case to its tests; never change correct content to pass.
 
-## Commit hygiene
+## Rules
 
-- No AI or tool attribution in commit messages, trailers or code comments.
-- Keep secrets and private infrastructure details out of the repository.
+- **Docs are written for agents first, and layered.**
+  The rules are "Writing docs" in [docs/README.md](docs/README.md#writing-docs); `just check docs` enforces the ones marked *checked*.
+- **Fix docs in place.**
+  If a doc or this file was wrong, stale or missing something you needed, fix it in the same pull request.
+- **The template in the repository, the work in the tracker.**
+  No ticket id, owner or progress in a tracked file; an id belongs in the branch name, the commit subject and the pull request.
+- **Every change on `main` that is meant to be consumed is followed by a release**, and a published tag is never moved or deleted.
+  The steps and the bump levels are in [docs/releasing.md](docs/releasing.md).
+- **No AI or tool attribution** in commit messages, trailers or code comments.
+- **No secrets or private infrastructure details in the repository.**
   Local configuration goes in `.env` files or `.private/`, both git-ignored; commit sanitized `.env.example` files instead.
+
+## Map
+
+```
+backend/            the single Go module (monorepo-template/backend): pkg/ shared packages, services/<name>/ services, tools/ the gate's own commands
+docs/README.md      the docs index, the rules for writing docs, and where new docs go
+docs/               one topic per doc; the index says when to read each
+infra/              per-component infrastructure configs (infra/README.md)
+justfile            repository recipes: check, version, release
+.github/workflows/  CI: the check recipe and a Docker build
+```
