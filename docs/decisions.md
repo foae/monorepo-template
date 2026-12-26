@@ -8,6 +8,23 @@ Status: current
 An entry is written in the same pull request as the choice it records, is dated, and names no ticket.
 A list of rules is not a decision: it belongs in the doc of its kind.
 
+## 2026-12-26: The writing rules have a doc of their own, and the index holds only the index
+
+- **What:** [writing.md](writing.md) holds the numbered rules for writing docs and the table of where new docs go; [README.md](README.md) lists every doc with when to read it, and nothing else.
+  The rule numbers and their text are unchanged, and a gate message cites `docs/writing.md, rule n`.
+  This supersedes the entry of 2026-12-05 on the docs gate in one point, where the rules live; the rest of that entry stands.
+- **Why:** `AGENTS.md` sends every task through the index, and 10,243 of its 13,716 bytes were rules and placement that only a task that writes a doc needs.
+  Choosing a doc and writing one are different moments, and each file is a cheaper read alone.
+- **Rejected:**
+  - *One file with a contents table.*
+    A reader who opens the index, or searches it, still pays for the rules.
+  - *The rules in `AGENTS.md`.*
+    That file is read on every task, so it holds only what every task needs.
+  - *A third doc for the table of where new docs go.*
+    The table is read at the same moment as the rules, by the same reader.
+- **Accepted:** a task that writes a doc opens one more file.
+  Every citation of the rules' location changed once, including the messages that the gate's tests assert.
+
 ## 2026-12-05: Go code carries no prose comments, only directives, license headers and verified doc pointers
 
 - **What:** every comment in a hand-written Go file is a tool directive, part of a license header, or a line that holds only doc pointers (`INV-n`, `docs/<path>.md#<anchor>`).
@@ -30,7 +47,7 @@ A list of rules is not a decision: it belongs in the doc of its kind.
 
 ## 2026-12-05: The docs are written for agents first, and a gate in `just check` keeps them that way
 
-- **What:** every markdown file follows the numbered rules in [README.md](README.md#writing-docs): layered from `AGENTS.md` through the index to one-topic docs, one sentence per line with a 400-character cap, a uniform opening with a Status line, one home per fact, the present state only.
+- **What:** every markdown file follows [the numbered rules](writing.md#the-rules): layered from `AGENTS.md` through the index to one-topic docs, one sentence per line with a 400-character cap, a uniform opening with a Status line, one home per fact, the present state only.
   `just check docs` runs `backend/tools/docscheck`, which fails on a broken link or anchor, a doc the index does not reach, a missing opening, a line or table row over its cap, a ticket id, an unassigned `INV-n`, a doc pointer in Go code that does not resolve, and a section of [patterns.md](patterns.md) over 2,000 characters.
   Invariants, implementation rules and this log each have a doc of their own.
 - **Why:** an agent pays for every line a search returns, trusts what it reads and remembers nothing between sessions.

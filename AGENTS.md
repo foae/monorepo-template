@@ -8,7 +8,7 @@ This file is the only agent instruction file in the repository.
 1. Read [docs/README.md](docs/README.md), the docs index, and go only as deep as the task needs.
    Search before you open: every prose line of a doc is one sentence of at most 400 characters, so `rg -n '<term>' docs/` returns the sentences that matter.
 2. Before changing Go, read [docs/invariants.md](docs/invariants.md), [docs/conventions.md](docs/conventions.md), and the section of [docs/implementation-rules.md](docs/implementation-rules.md) for the package you change.
-3. Before writing or moving a doc, read "Writing docs" and "Where new docs go" in [docs/README.md](docs/README.md#writing-docs).
+3. Before writing or moving a doc, read [docs/writing.md](docs/writing.md): the rules, and where each kind of doc goes.
 
 ## Commands
 
@@ -29,7 +29,7 @@ If the gate reads correct content as a violation, the gate is wrong: fix the che
 ## Rules
 
 - **Docs are written for agents first.**
-  The rules are "Writing docs" in [docs/README.md](docs/README.md#writing-docs); the gate enforces the ones marked *checked*.
+  The rules are in [docs/writing.md](docs/writing.md); the gate enforces the ones marked *checked*.
 - **No prose comments in Go code.**
   Only tool directives, license headers and doc pointers; a reason the code does not show goes in [docs/implementation-rules.md](docs/implementation-rules.md) and the code cites its heading.
 - **Fix docs in place.**

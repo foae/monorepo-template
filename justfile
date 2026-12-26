@@ -52,7 +52,7 @@ check *steps:
             test) echo "rerun one test with 'go test -race -run <Name> ./<package>/' in backend/" ;;
             sqlc) echo "a vet failure names the query to fix; a diff means generated code is stale or was edited: run 'just sqlc-generate' in the service and commit the result; with no SQL service left, remove this step from the recipe" ;;
             comments) echo "move a reason the code does not show to docs/implementation-rules.md and cite its heading, delete any other comment; if the checker misreads code, fix backend/tools/commentcheck and add the case to its tests, never cut the code" ;;
-            docs) echo "each line names the file, the fix and the rule; the rules are 'Writing docs' in docs/README.md; if the content is correct, fix the check in backend/tools/docscheck and add the case to its tests" ;;
+            docs) echo "each line names the file, the fix and the rule; the rules are in docs/writing.md; if the content is correct, fix the check in backend/tools/docscheck and add the case to its tests" ;;
         esac
     }
     total=0

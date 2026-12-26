@@ -97,9 +97,9 @@ func TestLinksAndAnchors(t *testing.T) {
 		),
 	})
 	assertPrefixes(t, problems,
-		"docs/links.md:8: broken link -> missing.md: fix the path or remove the link (docs/README.md, Writing docs, rule 5)",
+		"docs/links.md:8: broken link -> missing.md: fix the path or remove the link (docs/writing.md, rule 5)",
 		"docs/links.md:11: broken link -> ../../outside.md:",
-		"docs/links.md:14: no heading or anchor #nope in docs/links.md: a renamed heading takes its citations with it (docs/README.md, Writing docs, rule 5)",
+		"docs/links.md:14: no heading or anchor #nope in docs/links.md: a renamed heading takes its citations with it (docs/writing.md, rule 5)",
 		"docs/links.md:22: broken link -> missing-ref.md:",
 		"docs/links.md:23: no heading or anchor #nope in docs/README.md:",
 		"docs/links.md:25: broken link -> missing.png:",
@@ -175,7 +175,7 @@ func TestLinkResolution(t *testing.T) {
 
 func TestOpening(t *testing.T) {
 	t.Parallel()
-	afterParagraph := "the Status line comes after a paragraph saying what the doc covers and when to read it (docs/README.md, Writing docs, rule 3)"
+	afterParagraph := "the Status line comes after a paragraph saying what the doc covers and when to read it (docs/writing.md, rule 3)"
 	tests := []struct {
 		name     string
 		file     string
@@ -184,7 +184,7 @@ func TestOpening(t *testing.T) {
 		want     string
 	}{
 		{"passes", "docs/a.md", "# T\n\nCovers.\n\nStatus: current  \n\n## A\n", 0, ""},
-		{"no title first", "docs/a.md", "\nIntro\n# T\n", 2, "the first non-blank line must be the doc's '# ' title (docs/README.md, Writing docs, rule 3)"},
+		{"no title first", "docs/a.md", "\nIntro\n# T\n", 2, "the first non-blank line must be the doc's '# ' title (docs/writing.md, rule 3)"},
 		{"empty doc", "docs/a.md", "\n\n", 0, "the first non-blank line must be the doc's '# ' title"},
 		{"bare title", "docs/a.md", "# \n\nCovers.\n\nStatus: current\n", 1, "the first non-blank line must be the doc's '# ' title"},
 		{"status before prose", "docs/a.md", "# T\nStatus: current\n", 2, afterParagraph},
@@ -192,9 +192,9 @@ func TestOpening(t *testing.T) {
 		{"heading is not prose", "docs/a.md", "# T\n### Sub\nStatus: current\n", 3, afterParagraph},
 		{"table row is not prose", "docs/a.md", "# T\n| a |\nStatus: current\n", 3, afterParagraph},
 		{"html comment is not prose", "docs/a.md", "# T\n<!-- c -->\nStatus: current\n", 3, afterParagraph},
-		{"second status line", "docs/a.md", "# T\n\nCovers.\n\nStatus: current\n\nStatus: current\n## A\n", 7, "a doc has one Status line; remove this one (docs/README.md, Writing docs, rule 4)"},
+		{"second status line", "docs/a.md", "# T\n\nCovers.\n\nStatus: current\n\nStatus: current\n## A\n", 7, "a doc has one Status line; remove this one (docs/writing.md, rule 4)"},
 		{"status line after the first section", "docs/a.md", "# T\n\nCovers.\nStatus: current\n## A\nStatus: other\n", 0, ""},
-		{"live doc with more after current", "docs/a.md", "# T\n\nCovers.\nStatus: current, mostly\n", 4, "a live doc's Status line is 'Status: current' and nothing after it (docs/README.md, Writing docs, rule 4)"},
+		{"live doc with more after current", "docs/a.md", "# T\n\nCovers.\nStatus: current, mostly\n", 4, "a live doc's Status line is 'Status: current' and nothing after it (docs/writing.md, rule 4)"},
 		{"live doc archived", "docs/a.md", "# T\n\nCovers.\nStatus: archived 2026-01-02\n", 4, "a live doc's Status line is 'Status: current'"},
 		{"archive doc current", "docs/archive/a.md", "# T\n\nCovers.\nStatus: current\n", 4, "a doc under docs/archive/ has the Status line 'Status: archived YYYY-MM-DD'"},
 		{"archive doc archived", "docs/archive/a.md", "# T\n\nCovers.\nStatus: archived 2026-01-02\n", 0, ""},
@@ -230,7 +230,7 @@ func TestOpeningStats(t *testing.T) {
 
 func TestReachability(t *testing.T) {
 	t.Parallel()
-	unreached := ": not reachable from docs/README.md: add a row for it to the index, or link it from a doc the index reaches (docs/README.md, Writing docs, rule 5)"
+	unreached := ": not reachable from docs/README.md: add a row for it to the index, or link it from a doc the index reaches (docs/writing.md, rule 5)"
 	archived := "# Old\n\nCovers.\n\nStatus: archived 2026-01-02\n"
 	base := func() map[string]string {
 		return map[string]string{
@@ -319,7 +319,7 @@ func TestReachability(t *testing.T) {
 func TestMissingIndex(t *testing.T) {
 	t.Parallel()
 	problems, _ := runTree(t, map[string]string{"docs/a.md": doc("A")})
-	want := []string{"docs/README.md: the docs index is missing (docs/README.md, Writing docs, rule 5)"}
+	want := []string{"docs/README.md: the docs index is missing (docs/writing.md, rule 5)"}
 	if !slices.Equal(problems, want) {
 		t.Errorf("problems = %q, want %q", problems, want)
 	}
@@ -365,7 +365,7 @@ func TestTicketIDs(t *testing.T) {
 		"bin.dat":           string([]byte{0xff, 0xfe}) + trackerPrefix + "-25",
 	})
 	ticket := func(at, id string) string {
-		return fmt.Sprintf("%s: a ticket id (%s) in the tree: it belongs in the branch name, the commit subject and the pull request (docs/README.md, Writing docs, rule 14)", at, id)
+		return fmt.Sprintf("%s: a ticket id (%s) in the tree: it belongs in the branch name, the commit subject and the pull request (docs/writing.md, rule 14)", at, id)
 	}
 	assertPrefixes(t, only(problems, "rule 14"),
 		ticket("README.md:3", "#"+"16"),
@@ -408,10 +408,10 @@ func TestShape(t *testing.T) {
 		"docs/decisions.md":   "# Decisions\n\n## A\n" + filler,
 		"docs/archive/old.md": wide(lineCap+1) + "\n" + filler,
 	})
-	noContents := fmt.Sprintf("over %d bytes with no contents table before its first '## ' heading: one linked row per section, with when to read it (docs/README.md, Writing docs, rule 6)", contentsFrom)
+	noContents := fmt.Sprintf("over %d bytes with no contents table before its first '## ' heading: one linked row per section, with when to read it (docs/writing.md, rule 6)", contentsFrom)
 	assertPrefixes(t, only(problems, "rule 6"),
-		fmt.Sprintf("README.md:2: a line of %d characters; the cap is %d: one sentence per line, a longer sentence broken after a clause (docs/README.md, Writing docs, rule 6)", lineCap+1, lineCap),
-		fmt.Sprintf("README.md:4: a table row of %d characters; the cap is %d: a table whose cells hold paragraphs is a list (docs/README.md, Writing docs, rule 6)", tableRowCap+1, tableRowCap),
+		fmt.Sprintf("README.md:2: a line of %d characters; the cap is %d: one sentence per line, a longer sentence broken after a clause (docs/writing.md, rule 6)", lineCap+1, lineCap),
+		fmt.Sprintf("README.md:4: a table row of %d characters; the cap is %d: a table whose cells hold paragraphs is a list (docs/writing.md, rule 6)", tableRowCap+1, tableRowCap),
 		fmt.Sprintf("README.md:11: a line of %d characters", lineCap+1),
 		"infra/README.md: "+noContents,
 		"tools/README.md: "+noContents,
@@ -443,7 +443,7 @@ func TestIdentifiers(t *testing.T) {
 		"docs/archive/old.md": "INV-12\n",
 	})
 	assertPrefixes(t, only(problems, "rule 7"),
-		"docs/a.md:8: cites INV-10, which docs/invariants.md does not assign: assign it there or correct the citation (docs/README.md, Writing docs, rule 7)",
+		"docs/a.md:8: cites INV-10, which docs/invariants.md does not assign: assign it there or correct the citation (docs/writing.md, rule 7)",
 		"docs/a.md:10: cites INV-11, which",
 		"docs/invariants.md:9: cites INV-9, which",
 		"docs/invariants.md:12: INV-1 is assigned twice (first at docs/invariants.md:7)",
@@ -497,10 +497,10 @@ func TestCodePointers(t *testing.T) {
 		"bad.go": "package a\nfunc {\n",
 	})
 	assertPrefixes(t, only(problems, ".go"),
-		"a.go:6: code pointer cites INV-3, which docs/invariants.md does not assign: assign it there or correct the pointer (docs/README.md, Writing docs, rule 7)",
+		"a.go:6: code pointer cites INV-3, which docs/invariants.md does not assign: assign it there or correct the pointer (docs/writing.md, rule 7)",
 		"a.go:9: code pointer cites INV-2, which is retired",
-		"a.go:13: code pointer target docs/missing.md does not exist (docs/README.md, Writing docs, rule 7)",
-		"a.go:15: code pointer anchor #bad-anchor not found in docs/target.md: a renamed heading takes its citations with it (docs/README.md, Writing docs, rule 7)",
+		"a.go:13: code pointer target docs/missing.md does not exist (docs/writing.md, rule 7)",
+		"a.go:15: code pointer anchor #bad-anchor not found in docs/target.md: a renamed heading takes its citations with it (docs/writing.md, rule 7)",
 		"a.go:18: code pointer cites INV-99, which docs/invariants.md does not assign",
 		"a.go:21: code pointer cites INV-98, which docs/invariants.md does not assign",
 		"a.go:23: code pointer anchor # not found in docs/target.md",
@@ -523,7 +523,7 @@ func TestBudget(t *testing.T) {
 		),
 	})
 	assertPrefixes(t, only(problems, "rules 16 and 17"),
-		fmt.Sprintf("docs/patterns.md:10: section 'Over' is %d characters; a section's budget is %d: state the contract and link the source, or split the section (docs/README.md, Writing docs, rules 16 and 17)", sectionBudget+1, sectionBudget),
+		fmt.Sprintf("docs/patterns.md:10: section 'Over' is %d characters; a section's budget is %d: state the contract and link the source, or split the section (docs/writing.md, rules 16 and 17)", sectionBudget+1, sectionBudget),
 	)
 	if st.sections != 1 {
 		t.Errorf("sections = %d, want 1", st.sections)
@@ -537,7 +537,7 @@ func TestRobustness(t *testing.T) {
 		"docs/bad.md":    string([]byte{'#', ' ', 0xff, '\n'}),
 	})
 	problems, _ := check(root, append(list, "docs/gone.md", ""))
-	want := []string{"docs/bad.md: not valid UTF-8; docs are UTF-8 text: save the file as UTF-8 (docs/README.md, Writing docs, rule 6)"}
+	want := []string{"docs/bad.md: not valid UTF-8; docs are UTF-8 text: save the file as UTF-8 (docs/writing.md, rule 6)"}
 	if !slices.Equal(problems, want) {
 		t.Errorf("problems = %q, want %q", problems, want)
 	}

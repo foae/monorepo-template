@@ -29,7 +29,7 @@ Status: current
 
 ## Comments
 
-Go code carries no prose comments: only tool directives, license headers and doc pointers, as rule 18 in the [docs index](README.md#writing-docs) states.
+Go code carries no prose comments: only tool directives, license headers and doc pointers, as rule 18 of the [writing rules](writing.md#the-rules) states.
 Names, types and tests say what the code does; a reason it does not show goes in [implementation rules](implementation-rules.md), cited from the declaration that depends on it:
 
 ```go

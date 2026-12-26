@@ -104,7 +104,7 @@ func TestCheck(t *testing.T) {
 			t.Errorf("problem %d = %q, want prefix %q", i, problems[i], want[i])
 		}
 	}
-	if !strings.HasSuffix(problems[1], "(docs/README.md, Writing docs, rule 18)") || !strings.HasSuffix(problems[5], "rule 18)") {
+	if !strings.HasSuffix(problems[1], "(docs/writing.md, rule 18)") || !strings.HasSuffix(problems[5], "rule 18)") {
 		t.Errorf("message does not name the rule: %q", problems[1])
 	}
 	if n != (counts{files: 12, pointers: 3, directives: 4}) {
