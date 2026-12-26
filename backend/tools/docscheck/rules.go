@@ -30,7 +30,8 @@ var (
 
 	docPointer = regexp.MustCompile(regexp.QuoteMeta(docsRoot) + `[A-Za-z0-9_./-]+\.md(?:#[^\s,;).]*)?`)
 
-	historyPattern = compileAll(historyPhrases)
+	historyPattern   = compileAll(historyPhrases)
+	historyException = compileAll(historyExceptions)
 )
 
 func compileAll(sources []string) []*regexp.Regexp {
@@ -110,9 +111,12 @@ func (c *checker) checkHistory() {
 			}
 			text = inlineDest.ReplaceAllString(text, "]")
 			text = bareURL.ReplaceAllString(text, "")
+			for _, re := range historyException {
+				text = re.ReplaceAllString(text, " ")
+			}
 			for _, re := range historyPattern {
 				if match := re.FindString(text); match != "" {
-					c.add(f, i+1, fmt.Sprintf("narrates history (%q): a doc says what is true now, and git has what changed; if the sentence describes the present the check is wrong, so narrow or remove the phrase in historyPhrases in %s and add the case to the tests %s", match, configRef, rule("14")))
+					c.add(f, i+1, fmt.Sprintf("narrates history (%q): a doc says what is true now, and git has what changed; if the sentence describes the present the check is wrong, so narrow the wording in historyPhrases or add the sentence's form to historyExceptions in %s, restate rule 14 to match, and add the sentence to the tests %s", match, configRef, rule("14")))
 				}
 			}
 		}

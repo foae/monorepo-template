@@ -27,9 +27,10 @@ const (
 )
 
 var (
-	abbreviations  = []string{"e.g.", "i.e.", "vs.", "cf.", "etc.", "approx.", "resp.", "fig.", "sec."}
-	rootDocs       = map[string]bool{"README.md": true, "AGENTS.md": true}
-	contentsExempt = map[string]bool{"docs/decisions.md": true}
-	historyPhrases = []string{`(?i)\bused to be\b`, `(?i)\bformerly\b`, `\bPreviously,`}
-	historyExempt  = map[string]bool{"docs/decisions.md": true}
+	abbreviations     = []string{"e.g.", "i.e.", "vs.", "cf.", "etc.", "approx.", "resp.", "fig.", "sec."}
+	rootDocs          = map[string]bool{"README.md": true, "AGENTS.md": true}
+	contentsExempt    = map[string]bool{"docs/decisions.md": true}
+	historyPhrases    = []string{`(?i)\bused to be\b`, `(?i)\bformerly (?:known as|called|named)\b`, `\bFormerly,`, `\bPreviously,`}
+	historyExceptions = []string{`(?i)\b(?:is|are|be|been|being|was|were)(?:\s+[a-z]+)?\s+used to be\b`}
+	historyExempt     = map[string]bool{"docs/decisions.md": true}
 )

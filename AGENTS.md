@@ -15,7 +15,7 @@ This file is the only agent instruction file in the repository.
 ```bash
 just check                 # the gate, every step: fmt vet tidy build test sqlc docs comments
 just check docs comments   # only the named steps; this is what a docs-only change needs
-just doctor                # are go, just and sqlc installed at the pinned versions; run it when a step fails on a tool
+just doctor                # are go and just at least the pinned version, and sqlc exactly it; run it when a step fails on a tool
 just sqlc-generate         # in backend/services/<name>/, after editing q.sql or a migration; commit the result
 git blame -C -C --ignore-revs-file .git-blame-ignore-revs <file>
 git log -S '<phrase>'       # when and why a line changed; the reason is in the commit and its pull request

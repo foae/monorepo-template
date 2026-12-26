@@ -455,7 +455,7 @@ func TestHistory(t *testing.T) {
 		}
 	}
 	message := func(at, match string) string {
-		return fmt.Sprintf("%s: narrates history (%q): a doc says what is true now, and git has what changed; if the sentence describes the present the check is wrong, so narrow or remove the phrase in historyPhrases in %s and add the case to the tests (%s, rule 14)", at, match, configRef, rulesRef)
+		return fmt.Sprintf("%s: narrates history (%q): a doc says what is true now, and git has what changed; if the sentence describes the present the check is wrong, so narrow the wording in historyPhrases or add the sentence's form to historyExceptions in %s, restate rule 14 to match, and add the sentence to the tests (%s, rule 14)", at, match, configRef, rulesRef)
 	}
 	failing := "It used to be in the index."
 	tests := []struct {
@@ -464,25 +464,31 @@ func TestHistory(t *testing.T) {
 		want  []string
 	}{
 		{"used to be", inDoc(failing), []string{message("docs/a.md:7", "used to be")}},
-		{"formerly", inDoc("The file formerly held the rules."), []string{`docs/a.md:7: narrates history ("formerly")`}},
+		{"used to be after a noun", inDoc("The rules used to be in the index."), []string{`docs/a.md:7: narrates history ("used to be")`}},
+		{"formerly known as", inDoc("The doc formerly known as the index holds the rules."), []string{`docs/a.md:7: narrates history ("formerly known as")`}},
+		{"formerly called, in capitals", inDoc("A file FORMERLY CALLED the index."), []string{`docs/a.md:7: narrates history ("FORMERLY CALLED")`}},
 		{"previously opens a sentence", inDoc("Previously, the index held the rules."), []string{`docs/a.md:7: narrates history ("Previously,")`}},
 		{"previously opens a list item", inDoc("- Previously, the index held the rules."), []string{`docs/a.md:7: narrates history ("Previously,")`}},
 		{"heading", inDoc("## What it used to be"), []string{`docs/a.md:7: narrates history ("used to be")`}},
 		{"table row in capitals", inDoc("| The rules | USED TO BE in the index |"), []string{`docs/a.md:7: narrates history ("USED TO BE")`}},
-		{"formerly opens a sentence", inDoc("Formerly a section of the index."), []string{`docs/a.md:7: narrates history ("Formerly")`}},
+		{"formerly opens a sentence", inDoc("Formerly, a section of the index."), []string{`docs/a.md:7: narrates history ("Formerly,")`}},
 		{"footnote text", inDoc("[^1]: It used to be in the index."), []string{`docs/a.md:7: narrates history ("used to be")`}},
 
 		{"used to sign", inDoc("The key used to sign the release is rotated."), nil},
+		{"is used to be", inDoc("The long form is used to be explicit about the mode."), nil},
+		{"are not used to be", inDoc("The flags are not used to be clever."), nil},
+		{"formerly valid", inDoc("A formerly valid token is rejected with 401."), nil},
+		{"formerly valid opens a sentence", inDoc("Formerly valid tokens are rejected."), nil},
 		{"used to select", inDoc("The flag is only used to select the mode."), nil},
 		{"previously deleted", inDoc("Previously deleted items can be recreated."), nil},
 		{"previously rejected", inDoc("A request that was previously rejected is retried."), nil},
 		{"held previously", inDoc("The lock, held previously, is released."), nil},
 		{"since a year", inDoc("Go has selected toolchains since 2024."), nil},
-		{"code span", inDoc("The check matches `used to be` and `formerly`."), nil},
+		{"code span", inDoc("The check matches `used to be` and `Formerly,` in prose."), nil},
 		{"fenced block", inDoc("```\nIt used to be here.\n```"), nil},
-		{"bare URL", inDoc("See https://example.com/formerly/used-to-be for the source."), nil},
-		{"inline link destination", inDoc("See [the page](https://example.com/formerly)."), nil},
-		{"reference definition", inDoc("[old]: https://example.com/formerly"), nil},
+		{"bare URL", inDoc("See https://example.com/Formerly,/Previously,x for the source."), nil},
+		{"inline link destination", inDoc("See [the page](https://example.com/Previously,)."), nil},
+		{"reference definition", inDoc("[old]: https://example.com/Formerly,"), nil},
 
 		{"decisions doc", map[string]string{"docs/decisions.md": doc("Decisions", failing)}, nil},
 		{"archived doc", map[string]string{"docs/archive/old.md": doc("Old", failing)}, nil},

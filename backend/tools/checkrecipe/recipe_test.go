@@ -266,8 +266,10 @@ func TestDoctorReportsAMismatchedOrMissingTool(t *testing.T) {
 		{"sqlc older", "STUB_SQLC_VERSION=1.2.2", "MISMATCH    sqlc 1.2.2 (exactly 1.2.3, .github/workflows/ci.yml): " + sqlcFix},
 		{"sqlc newer", "STUB_SQLC_VERSION=1.2.4", "MISMATCH    sqlc 1.2.4 (exactly 1.2.3, .github/workflows/ci.yml): " + sqlcFix},
 		{"sqlc missing", "STUB_SQLC_MISSING=1", "MISSING     sqlc (exactly 1.2.3, .github/workflows/ci.yml)"},
-		{"go older", "STUB_GO_VERSION=1.2.2", "MISMATCH    go 1.2.2 (at least 1.2.3, backend/go.mod): the go command downloads the pinned toolchain on first use unless GOTOOLCHAIN=local"},
+		{"go older", "STUB_GO_VERSION=1.2.2", "MISMATCH    go 1.2.2 (at least 1.2.3, backend/go.mod): install a newer Go, or let the go command download the pinned toolchain (Go 1.21 or later, unless GOTOOLCHAIN=local)"},
 		{"go missing", "STUB_GO_MISSING=1", "MISSING     go (at least 1.2.3, backend/go.mod)"},
+		{"go prerelease", "STUB_GO_VERSION=1.3rc1", "MISMATCH    go go1.3rc1 (at least 1.2.3, backend/go.mod): install a newer Go, or let the go command download the pinned toolchain (Go 1.21 or later, unless GOTOOLCHAIN=local)"},
+		{"sqlc prerelease", "STUB_SQLC_VERSION=1.2.3-rc1", "MISMATCH    sqlc 1.2.3-rc1 (exactly 1.2.3, .github/workflows/ci.yml): " + sqlcFix},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -287,14 +289,17 @@ func TestDoctorComparesTheGoVersionNumerically(t *testing.T) {
 		have string
 	}{
 		{"1.9.0", "1.10.0"},
+		{"1.9.5", "1.10.0"},
 		{"1.9", "1.9.0"},
+		{"1.9.0 // floor", "1.9.0"},
 	} {
 		t.Run(tc.have+" for "+tc.want, func(t *testing.T) {
 			t.Parallel()
 			root, bin := tree(t)
 			write(t, root, map[string]string{"backend/go.mod": "module x\n\ngo " + tc.want + "\n"})
 			out, code := doctor(t, root, bin, []string{"STUB_GO_VERSION=" + tc.have})
-			if code != 0 || !hasLine(out, "ok          go "+tc.have+" (at least "+tc.want+", backend/go.mod)") {
+			want, _, _ := strings.Cut(tc.want, " ")
+			if code != 0 || !hasLine(out, "ok          go "+tc.have+" (at least "+want+", backend/go.mod)") {
 				t.Fatalf("exit %d, output:\n%s", code, out)
 			}
 		})
@@ -324,11 +329,11 @@ func TestDoctorReportsAnUnreadablePin(t *testing.T) {
 		tool    string
 		line    string
 	}{
-		{"no sqlc-version", ci, strings.Replace(workflow, sqlcPin, "", 1), "sqlc", "UNREADABLE  sqlc: expected exactly one 'sqlc-version' in .github/workflows/ci.yml"},
-		{"two sqlc-version", ci, workflow + sqlcPin, "sqlc", "UNREADABLE  sqlc: expected exactly one 'sqlc-version' in .github/workflows/ci.yml"},
-		{"no just-version", ci, strings.Replace(workflow, justPin, "", 1), "just", "UNREADABLE  just: expected exactly one 'just-version' in .github/workflows/ci.yml"},
-		{"no go directive", mod, "module x\n", "go", "UNREADABLE  go: expected exactly one 'go' directive in backend/go.mod"},
-		{"only a toolchain", mod, "module x\n\ntoolchain go1.2.3\n", "go", "UNREADABLE  go: expected exactly one 'go' directive in backend/go.mod"},
+		{"no sqlc-version", ci, strings.Replace(workflow, sqlcPin, "", 1), "sqlc", "UNREADABLE  sqlc: expected exactly one 'sqlc-version' with a plain x.y or x.y.z version in .github/workflows/ci.yml"},
+		{"two sqlc-version", ci, workflow + sqlcPin, "sqlc", "UNREADABLE  sqlc: expected exactly one 'sqlc-version' with a plain x.y or x.y.z version in .github/workflows/ci.yml"},
+		{"no just-version", ci, strings.Replace(workflow, justPin, "", 1), "just", "UNREADABLE  just: expected exactly one 'just-version' with a plain x.y or x.y.z version in .github/workflows/ci.yml"},
+		{"no go directive", mod, "module x\n", "go", "UNREADABLE  go: expected exactly one 'go' directive with a plain x.y or x.y.z version in backend/go.mod"},
+		{"only a toolchain", mod, "module x\n\ntoolchain go1.2.3\n", "go", "UNREADABLE  go: expected exactly one 'go' directive with a plain x.y or x.y.z version in backend/go.mod"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

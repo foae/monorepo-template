@@ -72,10 +72,11 @@ The numbers are stable: a gate message and a review cite "rule 6".
     The pull request that builds it removes the marker and corrects the text to what was built.
     A doc carries no progress: no "in part", no "what remains", no owner, no delivery date.
 14. **No history, no tickets** (*checked*: in every UTF-8 file git tracks or would add, outside `docs/archive/`, no id of the form `GOMONO-<n>`, the tracker prefix set in `backend/tools/docscheck/config.go`, and no link or `owner/repo#n` reference to an issue or pull request of this repository; in markdown prose also no bare `#n`;
-    in every markdown file outside `docs/archive/` other than [decisions.md](decisions.md), outside fenced blocks, code spans and link targets, none of the history phrases listed in the same file: `used to be`, `formerly`, and `Previously,` at the start of a sentence; not checked: any other account of a former state).
+    in every markdown file outside `docs/archive/` other than [decisions.md](decisions.md), outside fenced blocks, code spans and link targets, none of the history wordings set in the same file:
+    `used to be` unless a form of "be" comes before it, `formerly known as`, `formerly called`, `formerly named`, and `Formerly,` or `Previously,` with its capital and its comma; not checked: any other account of a former state).
     A doc says what is true now; git says what changed, when and why.
     No changelog prose, no account of a former state, no ticket id: not a `GOMONO-<n>` id, not a reference to an issue or a pull request of this repository.
-    The phrase list holds only wordings that have no present-tense reading: when one fails a sentence that describes the present, the list is wrong and is narrowed, and the sentence stays.
+    The list is meant to hold only wordings with no present-tense reading: when one fails a sentence that describes the present, the list is wrong and is narrowed, and the sentence stays.
     A ticket id belongs in the branch name, the commit subject and the pull request.
     A date appears only in [decisions.md](decisions.md), under `docs/archive/`, and on a fact read outside the repository (rule 9).
 15. **No release state.**
