@@ -9,10 +9,10 @@ Status: current
 
 | Tool | Pinned version | Source of truth |
 |---|---|---|
-| Go | 1.27.3 | `backend/go.mod` |
-| just | 1.59.0 | `.github/workflows/ci.yml` |
+| Go | 1.27.5 | `backend/go.mod` |
+| just | 1.60.0 | `.github/workflows/ci.yml` |
 | sqlc | 1.32.0 | `.github/workflows/ci.yml` |
-| PostgreSQL image | 18.6-trixie | Local example below |
+| PostgreSQL image | 18.7-trixie | Local example below |
 | Docker | Current stable | Optional for native builds |
 
 Install from [Go](https://go.dev/dl/), [just](https://github.com/casey/just/releases) and [sqlc](https://docs.sqlc.dev/en/latest/overview/install.html).
@@ -35,7 +35,7 @@ Run direct `go` commands from `backend/`, the module root.
 ```bash
 docker run --rm -d --name example-pg \
   -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=example \
-  -p 127.0.0.1:5432:5432 postgres:18.6-trixie
+  -p 127.0.0.1:5432:5432 postgres:18.7-trixie
 docker exec example-pg pg_isready -h 127.0.0.1 -U postgres -d example
 ```
 

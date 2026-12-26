@@ -25,7 +25,7 @@ cd monorepo-template
 just check                                   # the repository gate; its steps are in the justfile
 
 docker run --rm -d --name example-pg -e POSTGRES_PASSWORD=postgres \
-  -e POSTGRES_DB=example -p 127.0.0.1:5432:5432 postgres:18.6-trixie
+  -e POSTGRES_DB=example -p 127.0.0.1:5432:5432 postgres:18.7-trixie
 docker exec example-pg pg_isready -h 127.0.0.1 -U postgres -d example
 # Wait for TCP readiness before continuing.
 
