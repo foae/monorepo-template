@@ -50,7 +50,7 @@ check *steps:
             tidy) echo "review and commit the changed go.mod and go.sum" ;;
             build) echo "fix the build errors" ;;
             test) echo "rerun one test with 'go test -race -run <Name> ./<package>/' in backend/" ;;
-            sqlc) echo "a vet failure names the query to fix; a diff means generated code is stale or was edited: run 'just sqlc-generate' in the service and commit the result; with no SQL service left, remove this step from the recipe" ;;
+            sqlc) echo "run 'just doctor' first: sqlc diff also fails when the installed sqlc is not the pinned version, because the generated header names it; with the pinned version, a vet failure names the query to fix and a diff means generated code is stale or was edited: run 'just sqlc-generate' in the service and commit the result; with no SQL service left, remove this step and the sqlc line of the doctor recipe" ;;
             comments) echo "move a reason the code does not show to docs/implementation-rules.md and cite its heading, delete any other comment; if the checker misreads code, fix backend/tools/commentcheck and add the case to its tests, never cut the code" ;;
             docs) echo "each line names the file, the fix and the rule; the rules are in docs/writing.md; if the content is correct, fix the check in backend/tools/docscheck and add the case to its tests" ;;
         esac
@@ -75,6 +75,80 @@ check *steps:
     echo "check: $failed of $total steps failed"
     exit 1
 
+# Report whether go, just and sqlc are installed at the pinned versions; diagnostic only, not a step of check.
+doctor:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    mod="backend/go.mod"
+    ci=".github/workflows/ci.yml"
+    number='[0-9]+(\.[0-9]+){1,2}'
+    failed=0
+    pin() {
+        local file="$1" key="$2" form="$3" line
+        line=$(grep -sE "$key" "$file") || return 1
+        [[ "$line" != *$'\n'* && "$line" =~ $form && "$line" =~ $number ]] || return 1
+        echo "${BASH_REMATCH[0]}"
+    }
+    ci_pin() {
+        pin "$ci" "^[[:space:]]*$1:" "^[[:space:]]*$1:[[:space:]]+('$number'|\"$number\"|$number)([[:space:]]+(#.*)?)?\$"
+    }
+    installed() {
+        local form="$1" out
+        shift
+        out=$("$@" 2>/dev/null) || return 1
+        [[ "$out" =~ $form ]] || return 1
+        echo "${BASH_REMATCH[1]}"
+    }
+    at_least() {
+        local -a have want
+        local i
+        IFS=. read -r -a have <<< "$1"
+        IFS=. read -r -a want <<< "$2"
+        for i in 0 1 2; do
+            (( 10#${have[i]:-0} > 10#${want[i]:-0} )) && return 0
+            (( 10#${have[i]:-0} < 10#${want[i]:-0} )) && return 1
+        done
+        return 0
+    }
+    satisfies() {
+        case "$1" in
+            "at least") at_least "$2" "$3" ;;
+            exactly) [[ "$2" == "$3" ]] ;;
+        esac
+    }
+    report() {
+        local tool="$1" have="$2" rule="$3" want="$4" file="$5" source="$6" fix="$7"
+        local label="ok" text="$tool $have ($rule $want, $file)"
+        if [[ -z "$want" ]]; then
+            label="UNREADABLE"
+            text="$tool: expected exactly one $source in $file"
+        elif [[ -z "$have" ]]; then
+            label="MISSING"
+            text="$tool ($rule $want, $file)"
+        elif ! satisfies "$rule" "$have" "$want"; then
+            label="MISMATCH"
+            text="$text: $fix"
+        fi
+        [[ "$label" == "ok" ]] || failed=$((failed + 1))
+        printf '%-12s%s\n' "$label" "$text"
+    }
+    go_line="^go[[:space:]]+($number)[[:space:]]*\$"
+    go_want=$(pin "$mod" "$go_line" "$go_line")
+    just_want=$(ci_pin just-version)
+    sqlc_want=$(ci_pin sqlc-version)
+    go_have=$(installed "^go($number)" env GOTOOLCHAIN=local go env GOVERSION)
+    just_have=$(installed "^just ($number)" "{{just_executable()}}" --version)
+    sqlc_have=$(installed "^v?($number[^[:space:]]*)" sqlc version)
+    report go "$go_have" "at least" "$go_want" "$mod" "'go' directive" "the go command downloads the pinned toolchain on first use unless GOTOOLCHAIN=local"
+    report just "$just_have" "at least" "$just_want" "$ci" "'just-version'" "install a newer just"
+    report sqlc "$sqlc_have" "exactly" "$sqlc_want" "$ci" "'sqlc-version'" "sqlc diff compares the generated header with the installed version, so install the pinned one"
+    if [[ "$failed" -eq 0 ]]; then
+        echo "doctor: all 3 tools match their pins"
+        exit 0
+    fi
+    echo "doctor: $failed of 3 tools missing or mismatched"
+    exit 1
+
 # Print the latest release tag (or "none").
 version:
     @git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || echo none
@@ -93,9 +167,8 @@ next-version level="patch":
     esac
     echo "v$major.$minor.$patch"
 
-# Tag and publish a release: verifies a clean, pushed main; runs checks;
-# creates an annotated tag; pushes it; publishes a GitHub release with generated notes.
 #   just release v1.2.3
+# Tag and publish a release: verify a clean, pushed main, run the gate, push an annotated tag, publish a GitHub release with generated notes.
 release version:
     #!/usr/bin/env bash
     set -euo pipefail

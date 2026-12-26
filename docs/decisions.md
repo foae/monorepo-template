@@ -8,6 +8,33 @@ Status: current
 An entry is written in the same pull request as the choice it records, is dated, and names no ticket.
 A list of rules is not a decision: it belongs in the doc of its kind.
 
+## 2026-12-26: The gate caps `AGENTS.md` and fails on three history phrases, and `just doctor` reports the tools against their pins
+
+- **What:** the `docs` step fails when `AGENTS.md` exceeds 8,000 bytes (rule 6), and when a live doc other than this log holds `used to be`, `formerly`, or `Previously,` at the start of a sentence (rule 14); both are constants in `backend/tools/docscheck/config.go`.
+  `just doctor` compares the installed Go, just and sqlc with the Go minimum in `backend/go.mod` and the pins in `.github/workflows/ci.yml`.
+  It is a diagnostic and not a step of the gate, so INV-9 stands: nothing that decides a merge runs outside `just check`.
+  The three additions and the narrow phrase list were the owner's call.
+- **Why:** `AGENTS.md` is read on every task, and a rule restated there drifts from its home; the cap is set before the file can grow.
+  Rule 14 was checked for ticket ids only, so an account of a former state passed the gate.
+  A machine with a sqlc newer than the pin failed the `sqlc` step with a hint that blamed stale generated code; the hint now sends the reader to `just doctor` first.
+- **Rejected:**
+  - *The broader phrases `previously`, `used to` and `since <year>`.*
+    Each fails correct present-tense prose: the key used to sign a release, a previously deleted item, an outside fact dated as rule 9 allows.
+    Telling authors to reword would contradict the standing rule that a gate that misreads correct content is the thing to fix.
+  - *Leaving history to review alone.*
+    A rule nobody checks decays, and three wordings with no present-tense reading catch the plain cases at no cost to correct sentences.
+  - *`go mod tidy -diff` in the `tidy` step, so that the gate never writes.*
+    The owner declined it; the step keeps running `go mod tidy` and comparing checksums.
+  - *Comparing versions inside the `sqlc` step.*
+    The pin reader would live in two recipes, and the hint with `just doctor` reaches the same diagnosis in one more command.
+  - *A check that `docs/archive/` is hidden from search, and a lower threshold for the contents table.*
+    There is no archive and no doc near the threshold, so neither has evidence here yet.
+  - *A log file per step.*
+    A passing step prints a few lines.
+- **Accepted:** the phrase list misses most ways of narrating history, which stay with review.
+  `just doctor` reads the workflow file by key, so a project that pins its tools elsewhere edits the recipe.
+  It reports a Go older than the minimum as a mismatch although the go command can download the pinned toolchain.
+
 ## 2026-12-26: The writing rules have a doc of their own, and the index holds only the index
 
 - **What:** [writing.md](writing.md) holds the numbered rules for writing docs and the table of where new docs go; [README.md](README.md) lists every doc with when to read it, and nothing else.

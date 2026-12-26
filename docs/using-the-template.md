@@ -29,6 +29,7 @@ Go checks cover every service, and the `sqlc` step finds every `sqlc.yaml` under
 ```bash
 # repo root
 just check                 # the gate: every step, or only the steps you name (just check docs comments)
+just doctor                # are go, just and sqlc installed at the pinned versions
 just version               # latest release tag
 just release-next patch    # tag, push, and publish the next patch release (see releasing.md)
 
@@ -49,13 +50,15 @@ just --list                # everything available
 The docs and the check that keeps them in shape are part of the template: `just check docs` runs `backend/tools/docscheck` against the [writing rules](writing.md#the-rules).
 Keep it, tune it or remove it when you adopt the template; the reasons for its shape are in [decisions.md](decisions.md).
 
-- **Tune:** every project choice is a constant in `backend/tools/docscheck/config.go`: the caps, the abbreviations that do not end a sentence, the tracker's id prefix, the repository whose issue and pull request links count as ticket ids, the doc whose sections have a budget.
+- **Tune:** every project choice is a constant in `backend/tools/docscheck/config.go`: the caps, the size cap of `AGENTS.md`, the abbreviations that do not end a sentence, the history phrases and the docs exempt from them, the tracker's id prefix, the repository whose issue and pull request links count as ticket ids, the doc whose sections have a budget.
   Change the tracker prefix and the repository name to your own when you rename the module.
   A changed number changes the rule that states it, in the same pull request.
 - **Remove:** delete the `docs` step from the `check` recipe in the root `justfile`, the directory `backend/tools/docscheck`, and the rules in `docs/writing.md` that only the gate enforced.
 - **The comment rule is separate:** `just check comments` runs `backend/tools/commentcheck`, which allows only directives, license headers and doc pointers in Go code (rule 18).
   To allow prose comments again, delete the `comments` step, that directory and rule 18; the doc pointers already in the code stay verified by the `docs` step.
   The pointer forms it accepts are written in `backend/tools/commentcheck/main.go`; change them together with the identifier prefix in `config.go`.
+- **`just doctor` is a diagnostic, not a step of the gate:** it reads the Go minimum from `backend/go.mod`, and the just and sqlc pins from `.github/workflows/ci.yml`.
+  A project that pins its tools elsewhere, or has no SQL service left, edits the `doctor` recipe in the root `justfile`.
 
 ## Dependencies
 

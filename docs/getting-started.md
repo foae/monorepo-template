@@ -17,6 +17,7 @@ Status: current
 
 Install from [Go](https://go.dev/dl/), [just](https://github.com/casey/just/releases) and [sqlc](https://docs.sqlc.dev/en/latest/overview/install.html).
 The GitHub CLI is only required for publishing releases.
+`just doctor` compares the installed Go, just and sqlc with these pins, and says which one is missing or differs.
 
 ## 1. Verify the checkout
 
