@@ -402,7 +402,7 @@ func TestShape(t *testing.T) {
 			"````",
 			wide(lineCap + 1),
 		}, "\n"),
-		"AGENTS.md":           "# Agents\n\n| [A](#a) |\n\n## A\n" + filler,
+		"notes/README.md":     "# Notes\n\n| [A](#a) |\n\n## A\n" + filler,
 		"infra/README.md":     "# Infra\n\n## A\n| [A](#a) |\n" + filler,
 		"tools/README.md":     "# Tools\n\n   ## A\n| [A](#a) |\n" + filler,
 		"docs/decisions.md":   "# Decisions\n\n## A\n" + filler,
@@ -416,6 +416,92 @@ func TestShape(t *testing.T) {
 		"infra/README.md: "+noContents,
 		"tools/README.md: "+noContents,
 	)
+}
+
+func TestAgentsCap(t *testing.T) {
+	t.Parallel()
+	sized := func(size int) string {
+		line := strings.Repeat("a", lineCap-1) + "\n"
+		return strings.Repeat(line, size/len(line)+1)[:size]
+	}
+	tests := []struct {
+		name  string
+		files map[string]string
+		want  []string
+	}{
+		{"at the cap", map[string]string{"AGENTS.md": sized(agentsCap)}, nil},
+		{"over the cap", map[string]string{"AGENTS.md": sized(agentsCap + 1)}, []string{
+			fmt.Sprintf("AGENTS.md: %d bytes; the cap is %d: it is read on every task, so move what only some tasks need into the doc that owns it and link it (%s, rule 6)", agentsCap+1, agentsCap, rulesRef),
+		}},
+		{"no agents file", map[string]string{"README.md": sized(agentsCap + 1)}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			problems, _ := runTree(t, tt.files)
+			if got := only(problems, "the cap is"); !slices.Equal(got, tt.want) {
+				t.Errorf("problems = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestHistory(t *testing.T) {
+	t.Parallel()
+	inDoc := func(body string) map[string]string {
+		return map[string]string{
+			"docs/README.md": doc("Docs", "[a](a.md)"),
+			"docs/a.md":      doc("A", body),
+		}
+	}
+	message := func(at, match string) string {
+		return fmt.Sprintf("%s: narrates history (%q): a doc says what is true now, and git has what changed; if the sentence describes the present the check is wrong, so narrow the wording in historyPhrases or add the sentence's form to historyExceptions in %s, restate rule 14 to match, and add the sentence to the tests (%s, rule 14)", at, match, configRef, rulesRef)
+	}
+	failing := "It used to be in the index."
+	tests := []struct {
+		name  string
+		files map[string]string
+		want  []string
+	}{
+		{"used to be", inDoc(failing), []string{message("docs/a.md:7", "used to be")}},
+		{"used to be after a noun", inDoc("The rules used to be in the index."), []string{`docs/a.md:7: narrates history ("used to be")`}},
+		{"formerly known as", inDoc("The doc formerly known as the index holds the rules."), []string{`docs/a.md:7: narrates history ("formerly known as")`}},
+		{"formerly called, in capitals", inDoc("A file FORMERLY CALLED the index."), []string{`docs/a.md:7: narrates history ("FORMERLY CALLED")`}},
+		{"previously opens a sentence", inDoc("Previously, the index held the rules."), []string{`docs/a.md:7: narrates history ("Previously,")`}},
+		{"previously opens a list item", inDoc("- Previously, the index held the rules."), []string{`docs/a.md:7: narrates history ("Previously,")`}},
+		{"heading", inDoc("## What it used to be"), []string{`docs/a.md:7: narrates history ("used to be")`}},
+		{"table row in capitals", inDoc("| The rules | USED TO BE in the index |"), []string{`docs/a.md:7: narrates history ("USED TO BE")`}},
+		{"formerly opens a sentence", inDoc("Formerly, a section of the index."), []string{`docs/a.md:7: narrates history ("Formerly,")`}},
+		{"footnote text", inDoc("[^1]: It used to be in the index."), []string{`docs/a.md:7: narrates history ("used to be")`}},
+
+		{"used to sign", inDoc("The key used to sign the release is rotated."), nil},
+		{"is used to be", inDoc("The long form is used to be explicit about the mode."), nil},
+		{"are not used to be", inDoc("The flags are not used to be clever."), nil},
+		{"formerly valid", inDoc("A formerly valid token is rejected with 401."), nil},
+		{"formerly valid opens a sentence", inDoc("Formerly valid tokens are rejected."), nil},
+		{"used to select", inDoc("The flag is only used to select the mode."), nil},
+		{"previously deleted", inDoc("Previously deleted items can be recreated."), nil},
+		{"previously rejected", inDoc("A request that was previously rejected is retried."), nil},
+		{"held previously", inDoc("The lock, held previously, is released."), nil},
+		{"since a year", inDoc("Go has selected toolchains since 2024."), nil},
+		{"code span", inDoc("The check matches `used to be` and `Formerly,` in prose."), nil},
+		{"fenced block", inDoc("```\nIt used to be here.\n```"), nil},
+		{"bare URL", inDoc("See https://example.com/Formerly,/Previously,x for the source."), nil},
+		{"inline link destination", inDoc("See [the page](https://example.com/Previously,)."), nil},
+		{"reference definition", inDoc("[old]: https://example.com/Formerly,"), nil},
+
+		{"decisions doc", map[string]string{"docs/decisions.md": doc("Decisions", failing)}, nil},
+		{"archived doc", map[string]string{"docs/archive/old.md": doc("Old", failing)}, nil},
+		{"root readme", map[string]string{"README.md": failing + "\n"}, []string{"README.md:1: narrates history"}},
+		{"agents file", map[string]string{"AGENTS.md": failing + "\n"}, []string{"AGENTS.md:1: narrates history"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			problems, _ := runTree(t, tt.files)
+			assertPrefixes(t, only(problems, "narrates history"), tt.want...)
+		})
+	}
 }
 
 func TestIdentifiers(t *testing.T) {

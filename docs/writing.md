@@ -26,7 +26,7 @@ The numbers are stable: a gate message and a review cite "rule 6".
    Under `docs/archive/` only its `README.md` must be reached.
    External links are not checked.
    The check reads inline links and reference definitions; a setext heading (underlined with `=` or `-`) gets no anchor, so headings are written with `#`.
-6. **Every read is small** (*checked*: the three caps below and one sentence per line, outside `docs/archive/`; not checked: that a contents table covers every section).
+6. **Every read is small** (*checked*: the four caps below and one sentence per line, outside `docs/archive/`; not checked: that a contents table covers every section).
    - One sentence per line, at most 400 characters; a longer sentence breaks after a clause.
      A renderer joins the lines of a paragraph, so the page reads the same.
      The check takes a full stop, question mark or exclamation mark followed by a space and a capital letter, a code span, a link, a quote or emphasis for the end of a sentence, outside parentheses, headings, table rows and lines that start with an HTML tag.
@@ -37,6 +37,8 @@ The numbers are stable: a gate message and a review cite "rule 6".
    - Fenced blocks are exempt, and hold commands, output, a layout or third-party text kept verbatim, never the docs' own paragraphs.
    - A doc over 60,000 bytes opens with a contents table: one linked row per section, with when to read it.
      [decisions.md](decisions.md) is exempt, because its headings are its contents.
+   - `AGENTS.md` is at most 8,000 bytes.
+     It is read on every task, so what only some tasks need lives in the doc that owns it, behind a link.
    - A doc that outgrows one topic becomes a directory: one file per part and a `README.md` that is its contents.
      Headings keep their text across the move, so anchors hold.
 7. **Sections stand alone, and citations are stable** (*checked*: every `INV-n` in a markdown file outside `docs/archive/` or in a comment of a hand-written Go file is assigned in [invariants.md](invariants.md) or retired there, and none is assigned twice; every `docs/<path>.md` in such a comment names an existing doc, and its `#anchor`, when given, a heading of it).
@@ -69,9 +71,12 @@ The numbers are stable: a gate message and a review cite "rule 6".
     What is designed and not built carries `[planned]`, on the heading when the whole section is planned, on the row or the sentence otherwise; `[proposed]` marks a shape that awaits the owner's decision.
     The pull request that builds it removes the marker and corrects the text to what was built.
     A doc carries no progress: no "in part", no "what remains", no owner, no delivery date.
-14. **No history, no tickets** (*checked*: in every UTF-8 file git tracks or would add, outside `docs/archive/`, no id of the form `GOMONO-<n>`, the tracker prefix set in `backend/tools/docscheck/config.go`, and no link or `owner/repo#n` reference to an issue or pull request of this repository; in markdown prose also no bare `#n`; not checked: history in prose).
+14. **No history, no tickets** (*checked*: in every UTF-8 file git tracks or would add, outside `docs/archive/`, no id of the form `GOMONO-<n>`, the tracker prefix set in `backend/tools/docscheck/config.go`, and no link or `owner/repo#n` reference to an issue or pull request of this repository; in markdown prose also no bare `#n`;
+    in every markdown file outside `docs/archive/` other than [decisions.md](decisions.md), outside fenced blocks, code spans and link targets, none of the history wordings set in the same file:
+    `used to be` unless a form of "be" comes before it, `formerly known as`, `formerly called`, `formerly named`, and `Formerly,` or `Previously,` with its capital and its comma; not checked: any other account of a former state).
     A doc says what is true now; git says what changed, when and why.
     No changelog prose, no account of a former state, no ticket id: not a `GOMONO-<n>` id, not a reference to an issue or a pull request of this repository.
+    The list is meant to hold only wordings with no present-tense reading: when one fails a sentence that describes the present, the list is wrong and is narrowed, and the sentence stays.
     A ticket id belongs in the branch name, the commit subject and the pull request.
     A date appears only in [decisions.md](decisions.md), under `docs/archive/`, and on a fact read outside the repository (rule 9).
 15. **No release state.**

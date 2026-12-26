@@ -29,7 +29,18 @@ var (
 	identCitation   = regexp.MustCompile(`\b` + identPrefix + `-\d+[a-z]?\b`)
 
 	docPointer = regexp.MustCompile(regexp.QuoteMeta(docsRoot) + `[A-Za-z0-9_./-]+\.md(?:#[^\s,;).]*)?`)
+
+	historyPattern   = compileAll(historyPhrases)
+	historyException = compileAll(historyExceptions)
 )
+
+func compileAll(sources []string) []*regexp.Regexp {
+	out := make([]*regexp.Regexp, len(sources))
+	for i, source := range sources {
+		out[i] = regexp.MustCompile(source)
+	}
+	return out
+}
 
 func (c *checker) checkTickets() {
 	for _, f := range c.present {
@@ -84,6 +95,34 @@ func ticketMatches(line string, markdownProse bool) []string {
 	return out
 }
 
+func (c *checker) checkHistory() {
+	for _, f := range c.sortedDocs() {
+		if strings.HasPrefix(f, archiveDir) || historyExempt[f] {
+			continue
+		}
+		d := c.docs[f]
+		for i, line := range d.lines {
+			if d.fenced[i] {
+				continue
+			}
+			text := stripCodeSpans(line)
+			if m := refDefinition.FindStringSubmatch(text); m != nil && !strings.HasPrefix(m[1], "^") {
+				continue
+			}
+			text = inlineDest.ReplaceAllString(text, "]")
+			text = bareURL.ReplaceAllString(text, "")
+			for _, re := range historyException {
+				text = re.ReplaceAllString(text, " ")
+			}
+			for _, re := range historyPattern {
+				if match := re.FindString(text); match != "" {
+					c.add(f, i+1, fmt.Sprintf("narrates history (%q): a doc says what is true now, and git has what changed; if the sentence describes the present the check is wrong, so narrow the wording in historyPhrases or add the sentence's form to historyExceptions in %s, restate rule 14 to match, and add the sentence to the tests %s", match, configRef, rule("14")))
+				}
+			}
+		}
+	}
+}
+
 func (c *checker) checkShape() {
 	for _, f := range c.sortedDocs() {
 		if strings.HasPrefix(f, archiveDir) {
@@ -119,6 +158,14 @@ func (c *checker) checkShape() {
 			c.add(f, 0, fmt.Sprintf("over %d bytes with no contents table before its first '## ' heading: one linked row per section, with when to read it %s", contentsFrom, rule("6")))
 		}
 	}
+}
+
+func (c *checker) checkAgentsCap() {
+	d, ok := c.docs[agentsPath]
+	if !ok || d.size <= agentsCap {
+		return
+	}
+	c.add(agentsPath, 0, fmt.Sprintf("%d bytes; the cap is %d: it is read on every task, so move what only some tasks need into the doc that owns it and link it %s", d.size, agentsCap, rule("6")))
 }
 
 func holdsTwoSentences(line string) bool {
