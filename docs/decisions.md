@@ -1,12 +1,53 @@
 # Decisions
 
-The choices about this template that would surprise a later reader, each with its reason, what was rejected and what it costs, newest first.
-Read the entry a doc or a search led you to; `rg -n '^## ' docs/decisions.md` lists them all, and `git log -S '<words of the heading>'` leads to the commit and its pull request.
+The choices about this template that would surprise a later reader, each with its reason, what was rejected and what it costs, newest first, after the questions nobody has settled yet.
+Read the entry a doc or a search led you to; `rg -n '^## [0-9]' docs/decisions.md` lists them all, and `git log -S '<words of the heading>'` leads to the commit and its pull request.
 
 Status: current
 
 An entry is written in the same pull request as the choice it records, is dated, and names no ticket.
 A list of rules is not a decision: it belongs in the doc of its kind.
+An entry that replaces an older one says which, and in what; the older entry stays as written, and the same pull request updates the docs it affects.
+An entry says so when the call was the owner's: an agent does not reopen that choice alone, and proposes a change only with a fact the entry did not weigh.
+
+## Open questions
+
+A question nobody has settled, with its options.
+Only open ones are listed: a settled question becomes an entry below and leaves the table.
+
+| Question | Options | Notes |
+|---|---|---|
+| Why does the sample worker wait one minute before its first task, and should it? | Keep the wait and write its reason in [implementation-rules.md](implementation-rules.md#core-worker); run the first task at startup | No doc, code pointer or commit gives the reason, and [patterns.md](patterns.md#worker-and-graceful-shutdown) states the wait as a contract |
+| Which bump level does a change to the example's runtime behaviour take: a default, a timing, a status code? | `minor`; `major` whenever a copy that took the change would behave differently | [releasing.md](releasing.md#release-steps) names fixes, backward-compatible additions and restructuring, and not this case |
+| Who reviews a change, and who may merge and release it? | An agent that did not write the change reviews and the author merges; the owner reviews and merges every change | [development.md](development.md#a-change-step-by-step) says to get a review and not from whom, and gives the rule that holds meanwhile for merging and releasing |
+
+## 2026-12-26: The steps of a change, the consumers of each contract and the review questions have one doc, an issue is optional, and the docs a product adds are named, not shipped
+
+- **What:** [development.md](development.md) holds the steps of a change as links to the doc that owns each rule, the conventions for branches, pull requests and issues, a table of the places that state a contract a second time, and the questions a review answers.
+  `AGENTS.md` carries six working rules for agents.
+  [writing.md](writing.md) has one table of markers, and names the homes of the docs that a project built from the template adds; this log has a table of open questions.
+  Rule 12 says that the pull request creating `docs/archive/` hides it from default search; no check enforces that, as the entry on the gate records.
+  Which pieces to take, the optional issue and the rows instead of files were the owner's call.
+- **Why:** the steps, the conventions, the copies of a contract and the review questions had no home, and the markers were defined inside two rules.
+  The gate's step count, the tool versions and the environment variables are each written in several files, and nothing told a change which ones.
+  A rule that lives in one person's agent configuration never reaches another person's agent, or a copy of the template.
+  A copy becomes a product and needs a place for its design, its operations and its procedures; without a named home each copy invents one.
+- **Rejected:**
+  - *Restating each step's rule in the new doc.*
+    The copy in `AGENTS.md` had already drifted once; each step links to its home.
+  - *An issue for every change.*
+    No issue was ever filed here, and one maintainer gains only ceremony from it.
+  - *GitHub issue and pull request templates.*
+    The conventions are two short sections of a doc, and a template file is a second copy of them.
+  - *Skeleton files or empty directories for the product's docs.*
+    An empty home reads as a current doc with nothing to say, and has to be kept true.
+  - *One decision file per month, identifiers for interface statements and design decisions, a ratchet file for oversized statements.*
+    The entry of 2026-12-05 on the docs gate stands: the rate of change is low, code cites a heading's anchor or an invariant's number, and nothing exceeds a limit.
+  - *A stance document, and a `context/` directory.*
+    No single concern shapes every change here, and the root `README.md` is the one-page introduction.
+- **Accepted:** the consumers table is kept by hand, and the gate compares only the few copies the table marks.
+  `AGENTS.md` costs about 1,300 bytes more on every task.
+  The rule on background waits binds agents and has little to act on here, where the gate takes seconds; it is there for the copies that run long jobs.
 
 ## 2026-12-26: The gate caps `AGENTS.md` and fails on a few history wordings, and `just doctor` reports the tools against their pins
 

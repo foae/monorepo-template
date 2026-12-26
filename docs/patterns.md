@@ -1,7 +1,7 @@
 # Service patterns
 
 Read [conventions](conventions.md) before editing Go.
-Use this reference for one concern at a time; the linked source is authoritative, not a second copy of the implementation.
+Use this reference for one concern at a time; for how a contract is implemented the linked source is the authority, and this doc is not a second copy of it.
 For the module and layer boundaries, see [architecture](architecture.md).
 
 Status: current
