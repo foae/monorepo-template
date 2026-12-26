@@ -26,6 +26,7 @@ Load only the relevant section and its linked implementation, not every document
 - Diagnosing a failure: [debugging](go-workflows.md#debugging).
 - Changing interfaces, mutable data or resource ownership: [targeted safety checks](go-workflows.md#targeted-safety-checks).
 - Changing externally reachable behavior: [trust-boundary review](go-workflows.md#trust-boundary-review).
+- Changing an environment variable, a route, a tool version or a gate step: [who copies it](development.md#consumers-of-a-contract).
 
 These repository-owned docs travel with forks and are the shared guidance for humans and agents.
 They require no skill plugin or harness-specific tooling.
@@ -55,7 +56,8 @@ They require no skill plugin or harness-specific tooling.
 
 | Doc | Read when |
 |---|---|
-| [decisions.md](decisions.md) | You want the reason for a standing choice, or are about to make one that would surprise a later reader |
+| [development.md](development.md) | You are about to open a pull request or file an issue, you review a change, or you change something that other files copy |
+| [decisions.md](decisions.md) | You want the reason for a standing choice, are about to make one that would surprise a later reader, or have a question nobody has settled |
 | [releasing.md](releasing.md) | A change has landed on `main` and needs a release, or you need to know what CI runs |
 | [writing.md](writing.md) | You write, move or retire a doc: the rules, which of them the gate checks, and where each kind of doc goes |
 | [go-guidance-sources.md](go-guidance-sources.md) | You maintain the Go guidance itself: where it was adapted from, what was left out, and the upstream license |

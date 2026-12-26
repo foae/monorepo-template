@@ -1,6 +1,6 @@
 # Using This Template for Your Own Project
 
-The steps that turn a copy of this repository into your own project, then the everyday commands and the dependency workflow.
+The steps that turn a copy of this repository into your own project, the docs that project adds, then the everyday commands and the dependency workflow.
 Read it when you adopt the template.
 
 Status: current
@@ -23,6 +23,16 @@ Use [architecture](architecture.md) for boundaries and [patterns](patterns.md) f
 Before deployment, replace the example's trusted owner-header assumption with your actual authentication boundary, restrict metrics access, and configure database credentials/TLS.
 Tracing stays off unless explicitly enabled.
 Go checks cover every service, and the `sqlc` step finds every `sqlc.yaml` under `backend/services/`; add each deployed image to CI.
+
+## Docs your project adds
+
+The docs here describe the template; your project adds the docs of its product.
+Their homes are listed under [where new docs go](writing.md#in-a-project-built-from-the-template), and none exists until it has content.
+
+1. Replace what names the template: the pitch in the root `README.md`, the opening of `AGENTS.md`, and the constants named under [the docs gate](#the-docs-gate).
+2. Before the first real service has code, write the design doc, then the doc of the first increment, marked `[planned]` until it is built.
+3. Add an invariant with the first "this must never happen", and `docs/operations/` when something runs.
+4. Add a row to the [consumers table](development.md#consumers-of-a-contract) whenever a client, another repository or public documentation copies a contract.
 
 ## Everyday commands
 
