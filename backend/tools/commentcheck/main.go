@@ -20,7 +20,7 @@ const (
 	pointerAtom = `(?:INV-\d+[a-z]?|docs/[A-Za-z0-9_./-]+\.md(?:#[^\s,;).]+)?)`
 	fix         = "a prose comment: only tool directives, license headers and doc pointers are allowed; " +
 		"put a reason the code does not show in docs/implementation-rules.md and cite its heading " +
-		"(// docs/implementation-rules.md#<anchor>), otherwise delete the comment (docs/README.md, Writing docs, rule 18)"
+		"(// docs/implementation-rules.md#<anchor>), otherwise delete the comment (docs/writing.md, rule 18)"
 )
 
 var (
@@ -98,7 +98,7 @@ func check(root string, files []string) ([]string, counts) {
 			continue
 		}
 		if !info.Mode().IsRegular() {
-			problems = append(problems, fmt.Sprintf("%s: not a regular file, so its comments cannot be checked: make it a regular Go file (docs/README.md, Writing docs, rule 18)", f))
+			problems = append(problems, fmt.Sprintf("%s: not a regular file, so its comments cannot be checked: make it a regular Go file (docs/writing.md, rule 18)", f))
 			continue
 		}
 		src, err := os.ReadFile(full)

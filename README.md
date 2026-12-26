@@ -12,7 +12,7 @@ The example service ships with a chi HTTP API, PostgreSQL via pgx and sqlc, embe
    Source links in [patterns](docs/patterns.md) are the implementation authority.
 3. To adopt the repository, follow [using the template](docs/using-the-template.md); to add a service, follow [adding a service](docs/adding-a-service.md).
 4. Verify with `just check` and a real service/container smoke run before publishing via [releasing](docs/releasing.md).
-5. Agents start at [AGENTS.md](AGENTS.md); the [docs index](docs/README.md) says when to read each doc and how docs here are written.
+5. Agents start at [AGENTS.md](AGENTS.md); the [docs index](docs/README.md) says when to read each doc, and [docs/writing.md](docs/writing.md) how docs here are written.
 
 The example trusts `X-Owner-Id` from an authentication proxy; it is **not a public authentication system**.
 Prevent direct access, replace untrusted identity headers, and keep metrics private before deployment.

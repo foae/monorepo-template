@@ -46,13 +46,13 @@ just --list                # everything available
 
 ## The docs gate
 
-The docs and the check that keeps them in shape are part of the template: `just check docs` runs `backend/tools/docscheck` against the rules in the [docs index](README.md#writing-docs).
+The docs and the check that keeps them in shape are part of the template: `just check docs` runs `backend/tools/docscheck` against the [writing rules](writing.md#the-rules).
 Keep it, tune it or remove it when you adopt the template; the reasons for its shape are in [decisions.md](decisions.md).
 
 - **Tune:** every project choice is a constant in `backend/tools/docscheck/config.go`: the caps, the abbreviations that do not end a sentence, the tracker's id prefix, the repository whose issue and pull request links count as ticket ids, the doc whose sections have a budget.
   Change the tracker prefix and the repository name to your own when you rename the module.
   A changed number changes the rule that states it, in the same pull request.
-- **Remove:** delete the `docs` step from the `check` recipe in the root `justfile`, the directory `backend/tools/docscheck`, and the "Writing docs" rules that only the gate enforced.
+- **Remove:** delete the `docs` step from the `check` recipe in the root `justfile`, the directory `backend/tools/docscheck`, and the rules in `docs/writing.md` that only the gate enforced.
 - **The comment rule is separate:** `just check comments` runs `backend/tools/commentcheck`, which allows only directives, license headers and doc pointers in Go code (rule 18).
   To allow prose comments again, delete the `comments` step, that directory and rule 18; the doc pointers already in the code stay verified by the `docs` step.
   The pointer forms it accepts are written in `backend/tools/commentcheck/main.go`; change them together with the identifier prefix in `config.go`.

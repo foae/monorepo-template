@@ -19,7 +19,7 @@ const (
 	trackerPrefix = "GOMONO"
 	repository    = "foae/monorepo-template"
 
-	rulesRef  = "docs/README.md, Writing docs"
+	rulesRef  = "docs/writing.md"
 	configRef = "backend/tools/docscheck/config.go"
 )
 
