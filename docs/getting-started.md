@@ -11,7 +11,7 @@ Status: current
 |---|---|---|
 | Go | 1.27.3 | `backend/go.mod` |
 | just | 1.59.0 | `.github/workflows/ci.yml` |
-| sqlc | 1.31.1 | `.github/workflows/ci.yml` |
+| sqlc | 1.32.0 | `.github/workflows/ci.yml` |
 | PostgreSQL image | 18.6-trixie | Local example below |
 | Docker | Current stable | Optional for native builds |
 
